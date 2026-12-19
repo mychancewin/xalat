@@ -62,8 +62,67 @@
     return n;
   }
 
+  // هاوتا و یەکخستنی ڕێکخستنە بنەڕەتییەکانی سیستەمی خەڵات (هەردوو پەڕەی index و admin)
+  const DEFAULT_APP_SETTINGS = {
+    enableDailyReward: true,
+    enableReferralReward: true,
+    enableHeartPurchase: true,
+    enableHeartTransfer: true,
+    referralRewardAmount: 250,
+    referralWeeklyCap: 20,
+    dailyRewards: [100, 150, 200, 200, 250, 250, 350],
+    minBalanceToBuyHeart: 1000
+  };
+
+  function getWeekId(dateObj = new Date()) {
+    // هەفتە لە شەممەوە (day 6) دەست پێ دەکات و تا هەینی (day 5) بەردەوام دەبێت
+    const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const day = d.getDay(); // 0=Sun, 1=Mon, ..., 5=Fri, 6=Sat
+    const diffToSat = (day === 6) ? 0 : -(day + 1);
+    d.setDate(d.getDate() + diffToSat);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `wk_${y}_${m}_${dd}`;
+  }
+
+  function getTodayKey(dateObj = new Date()) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getKurdishDayIndex(dateObj = new Date()) {
+    // شەممە = 0, یەکشەممە = 1, دووشەممە = 2, سێشەممە = 3, چوارشەممە = 4, پێنجشەممە = 5, هەینی = 6
+    const jsDay = dateObj.getDay(); // 0=Sun, 6=Sat
+    return (jsDay + 1) % 7;
+  }
+
+  function getNormalizedSettings(raw) {
+    const s = Object.assign({}, DEFAULT_APP_SETTINGS, raw || {});
+    s.enableDailyReward = s.enableDailyReward !== false;
+    s.enableReferralReward = s.enableReferralReward !== false;
+    s.enableHeartPurchase = s.enableHeartPurchase !== false;
+    s.enableHeartTransfer = s.enableHeartTransfer !== false;
+    s.referralRewardAmount = Math.max(0, parseInt(s.referralRewardAmount, 10) || 250);
+    s.referralWeeklyCap = Math.max(1, parseInt(s.referralWeeklyCap, 10) || 20);
+    s.minBalanceToBuyHeart = Math.max(0, parseInt(s.minBalanceToBuyHeart, 10) || 1000);
+    if (!Array.isArray(s.dailyRewards) || s.dailyRewards.length !== 7) {
+      s.dailyRewards = [...DEFAULT_APP_SETTINGS.dailyRewards];
+    } else {
+      s.dailyRewards = s.dailyRewards.map(v => Math.max(0, parseInt(v, 10) || 0));
+    }
+    return s;
+  }
+
   window.XalatClient = {
     PUSH_SERVER_URL: U,
+    DEFAULT_APP_SETTINGS,
+    getWeekId,
+    getTodayKey,
+    getKurdishDayIndex,
+    getNormalizedSettings,
     normalizeIraqPhone: N,
     toE164Iraq: E,
     sendOtp: (p, purpose = "register") => {

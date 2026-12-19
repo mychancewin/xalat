@@ -8,8 +8,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-  <script src="config.js?v=13"></script>
-  <script src="script.js?v=13"></script>
+  <script src="config.js?v=15"></script>
+  <script src="script.js?v=15"></script>
   <style>
     :root {
       --bg: #262527;
@@ -30,28 +30,13 @@
     .hidden { display: none !important; }
 
     #toastContainer {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 99999;
-      width: 92%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 99999; width: 92%; max-width: 480px;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
     .toast-item {
-      padding: 13px 16px;
-      border-radius: 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      pointer-events: auto;
+      padding: 13px 16px; border-radius: 14px; font-size: 0.9rem; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); display: flex; align-items: center; gap: 10px; pointer-events: auto;
     }
     .toast-error { background: #b91c1c; color: #fff; border: 1px solid #f87171; }
     .toast-success { background: #15803d; color: #fff; border: 1px solid #4ade80; }
@@ -110,33 +95,21 @@
     .modal-card img { max-width: 100%; border-radius: 10px; margin-bottom: 12px; }
     .empty { text-align: center; color: var(--muted); padding: 18px; font-size: 0.88rem; }
     .info-pill-box {
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-      line-height: 1.6;
+      background: var(--bg); border: 1px solid var(--accent); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; line-height: 1.6;
     }
-    .bulk-box {
-      background: var(--bg);
-      border: 1px dashed var(--accent);
-      border-radius: 12px;
-      padding: 14px;
-      margin-top: 14px;
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 10px;
     }
+    .toggle-row label { margin: 0; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .toggle-row small { color: var(--muted); font-size: 0.78rem; display: block; margin-top: 2px; }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--success); cursor: pointer; }
+    .bulk-box { background: var(--bg); border: 1px dashed var(--accent); border-radius: 12px; padding: 14px; margin-top: 14px; }
     .push-toggle-box {
-      background: var(--bg);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      color: #dbeafe;
+      background: var(--bg); border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: #dbeafe;
     }
     .push-toggle-box input[type="checkbox"] { width: auto; accent-color: var(--primary); }
   </style>
@@ -158,7 +131,7 @@
       <div class="top-header">
         <div>
           <h2>🎛️ بەڕێوەبردنی بزانە و خەڵات وەربگرە</h2>
-          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، بانکی ٥٠ پرسیاری ئاستی ٣، خولی ١٠ دڵ، توێژینەوە، کڕینی دڵ، سکاڵا و Push (FCM)</small>
+          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، پاداشتی ڕۆژانە، بانگهێشت، دڵی سوور، کۆنترۆڵی ON/OFF و Push</small>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <div class="online-badge">
@@ -172,6 +145,7 @@
 
       <div class="nav-tabs">
         <button class="nav-btn active" id="navOverview" onclick="switchAdminTab('overview')">📊 گشتی و لۆگ</button>
+        <button class="nav-btn" id="navSettings" onclick="switchAdminTab('settings')">⚙️ پاداشت و کۆنترۆڵ (ON/OFF)</button>
         <button class="nav-btn" id="navLevels" onclick="switchAdminTab('levels')">🎮 ئاستەکان و پرسیارەکان</button>
         <button class="nav-btn" id="navSurveys" onclick="switchAdminTab('surveys')">📋 توێژینەوەکان</button>
         <button class="nav-btn" id="navHeartReqs" onclick="switchAdminTab('heartReqs')">❤️ داواکاری کڕینی دڵ</button>
@@ -218,11 +192,8 @@
             </div>
             <label class="push-toggle-box">
               <input type="checkbox" id="notifSendPush" checked />
-              <span>ناردنی <strong>Push Notification (FCM)</strong> بۆ مۆبایل و وێبگەڕی بەکارهێنەران لە ڕێگەی سێرڤەرەوە</span>
+              <span>ناردنی <strong>Push Notification (FCM)</strong> بۆ مۆبایل و وێبگەڕی بەکارهێنەران</span>
             </label>
-            <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px; line-height:1.5;">
-              ⏱️ لە داشبۆردی یاریزانەکان: دوای <strong>١٠ چرکە</strong> هێمای لادان دەردەکەوێت و دوای <strong>١٥ چرکە</strong> خۆکار لادەچێت.
-            </p>
             <button class="btn btn-primary" id="btnSendNotif" onclick="sendNotification()">ناردنی نۆتفیکەیشن</button>
           </div>
 
@@ -254,162 +225,144 @@
                 <option value="visit">کردنەوەی لینک</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>ناونیشانی لینک</label>
-              <input type="text" id="promoTitle" placeholder="بۆ نموونە: فۆڵۆی پەیج بکە بۆ ئاگاداربوون لە کاتی دڵەکان" />
-            </div>
-            <div class="form-group">
-              <label>لینک (URL)</label>
-              <input type="url" id="promoUrl" placeholder="https://..." />
-            </div>
+            <div class="form-group"><label>ناونیشانی لینک</label><input type="text" id="promoTitle" /></div>
+            <div class="form-group"><label>لینک (URL)</label><input type="url" id="promoUrl" placeholder="https://..." /></div>
             <div class="grid-2">
-              <div class="form-group">
-                <label>کاتی دەستپێک</label>
-                <input type="datetime-local" id="promoStart" />
-              </div>
-              <div class="form-group">
-                <label>کاتی کۆتایی</label>
-                <input type="datetime-local" id="promoEnd" />
-              </div>
+              <div class="form-group"><label>کاتی دەستپێک</label><input type="datetime-local" id="promoStart" /></div>
+              <div class="form-group"><label>کاتی کۆتایی</label><input type="datetime-local" id="promoEnd" /></div>
             </div>
-            <div class="form-group">
-              <label>زۆرترین ژمارەی بینین (بەتاڵ = بێ سنوور)</label>
-              <input type="number" id="promoMaxViews" min="1" placeholder="بۆ نموونە: 500" />
-            </div>
-
+            <div class="form-group"><label>زۆرترین ژمارەی بینین (بەتاڵ = بێ سنوور)</label><input type="number" id="promoMaxViews" min="1" /></div>
             <div class="filter-box">
-              <strong style="font-size:0.82rem; color:var(--accent);">🎯 فلتەری بەکارهێنەران (ئارەزوومەندانە):</strong>
+              <strong style="font-size:0.82rem; color:var(--accent);">🎯 فلتەری بەکارهێنەران:</strong>
               <div class="cities-checks" id="promoCitiesWrap"></div>
               <div class="grid-2" style="margin-top:8px;">
-                <div>
-                  <label>ڕەگەز</label>
-                  <select id="promoGender">
-                    <option value="all">هەموویان</option>
-                    <option value="male">نێر</option>
-                    <option value="female">مێ</option>
-                  </select>
-                </div>
-                <div>
-                  <label>ئاستی خوێندن</label>
-                  <select id="promoEducation">
-                    <option value="هەموویان">هەموویان</option>
-                    <option value="سەرەتایی">سەرەتایی</option>
-                    <option value="ناوەندی">ناوەندی</option>
-                    <option value="ئامادەیی">ئامادەیی</option>
-                    <option value="دیپلۆم">دیپلۆم</option>
-                    <option value="بەکالۆریۆس">بەکالۆریۆس</option>
-                    <option value="ماستەر">ماستەر</option>
-                    <option value="دکتۆرا">دکتۆرا</option>
-                  </select>
-                </div>
+                <div><label>ڕەگەز</label><select id="promoGender"><option value="all">هەموویان</option><option value="male">نێر</option><option value="female">مێ</option></select></div>
+                <div><label>ئاستی خوێندن</label><select id="promoEducation"><option value="هەموویان">هەموویان</option><option value="سەرەتایی">سەرەتایی</option><option value="ناوەندی">ناوەندی</option><option value="ئامادەیی">ئامادەیی</option><option value="دیپلۆم">دیپلۆم</option><option value="بەکالۆریۆس">بەکالۆریۆس</option><option value="ماستەر">ماستەر</option><option value="دکتۆرا">دکتۆرا</option></select></div>
               </div>
               <div class="grid-2" style="margin-top:8px;">
-                <div><label>کەمترین تەمەن</label><input type="number" id="promoMinAge" placeholder="15" /></div>
-                <div><label>زۆرترین تەمەن</label><input type="number" id="promoMaxAge" placeholder="45" /></div>
+                <div><label>کەمترین تەمەن</label><input type="number" id="promoMinAge" /></div>
+                <div><label>زۆرترین تەمەن</label><input type="number" id="promoMaxAge" /></div>
               </div>
             </div>
-
             <button class="btn btn-success" onclick="addPromoLink()">زیادکردنی لینک</button>
           </div>
         </div>
 
         <div class="card">
           <h3>🔗 لینکە زیادکراوەکان</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>پلاتفۆرم / داواکاری</th><th>ناونیشان</th><th>بینین</th><th>ماوە</th><th>کردار</th></tr>
-              </thead>
-              <tbody id="promoLinksTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>پلاتفۆرم / داواکاری</th><th>ناونیشان</th><th>بینین</th><th>ماوە</th><th>کردار</th></tr></thead><tbody id="promoLinksTable"></tbody></table></div>
           <div class="load-more-wrap" id="promoLinksMoreWrap"></div>
         </div>
 
         <div class="card">
           <h3>🕒 تۆماری چالاکییەکان (Live Logs)</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>کات</th><th>بەکارهێنەر</th><th>ID</th><th>چالاکی</th></tr>
-              </thead>
-              <tbody id="logsTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>کات</th><th>بەکارهێنەر</th><th>ID</th><th>چالاکی</th></tr></thead><tbody id="logsTable"></tbody></table></div>
           <div class="load-more-wrap" id="logsMoreWrap"></div>
+        </div>
+      </div>
+
+      <!-- تابی نوێی پاداشت و کۆنترۆڵی گشتی (ON/OFF) -->
+      <div id="tabSettings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>🎛️ کۆنترۆڵی بەشەکانی یاری (ON / OFF)</h3>
+            <div class="info-pill-box">
+              💡 بە هەر کام لەم دوگمانە دەتوانیت یەکسەر بەشەکە لای هەموو بەکارهێنەران <strong>بکەیتەوە یان دابخەیت</strong> بێ ئەوەی دەستکاری کۆد بکەیت.
+            </div>
+            <div class="toggle-row">
+              <div>
+                <label for="setEnableDaily">داخلبوونی ڕۆژانە (پاداشتی ٧ ڕۆژ)</label>
+                <small>بەکارهێنەران ڕۆژانە باڵانسی ناوخۆیی وەردەگرن لە شەممەوە تا هەینی.</small>
+              </div>
+              <input type="checkbox" id="setEnableDaily" checked />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <label for="setEnableReferral">پاداشتی بانگهێشتی هاوڕێ</label>
+                <small>پێدانی باڵانسی ناوخۆیی بۆ هەر هاوڕێیەک کە لە ڕێگەی کۆدی بانگهێشتەوە تۆمار دەبێت.</small>
+              </div>
+              <input type="checkbox" id="setEnableReferral" checked />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <label for="setEnableHeartBuy">کڕینی دڵی سوور (بە باڵانسی ناوخۆیی)</label>
+                <small>کردنەوە یان داخستنی بژاردەی کڕینی دڵ بە باڵانسی خۆت.</small>
+              </div>
+              <input type="checkbox" id="setEnableHeartBuy" checked />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <label for="setEnableHeartTransfer">ناردنی دڵی سوور بۆ هاوڕێ (بە ID)</label>
+                <small>ڕێگەدان بە بەکارهێنەران بۆ ناردنی دڵ لە ڕێگەی ئایدی بۆ هاوڕێکانیان.</small>
+              </div>
+              <input type="checkbox" id="setEnableHeartTransfer" checked />
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🎁 ڕێکخستنی پاداشتی بانگهێشت و باڵانس</h3>
+            <div class="info-pill-box">
+              ⚠️ <strong>تێبینی:</strong> باڵانسەکان تەنیا <strong>ناوخۆیی/وەهمین</strong> و ناتوانرێن ڕابکێشرێنە دەرەوە؛ تەنیا بۆ کڕینی <strong>دڵی سوور</strong> بەکاردێن.
+            </div>
+            <div class="form-group">
+              <label>پاداشتی هەر بانگهێشتێک (دینار)</label>
+              <input type="number" id="setRefAmount" min="0" value="250" />
+            </div>
+            <div class="form-group">
+              <label>سەقفی هەفتانەی بانگهێشت (زۆرترین ژمارەی هاوڕێ لە هەفتەیەکدا)</label>
+              <input type="number" id="setRefWeeklyCap" min="1" value="20" />
+            </div>
+            <div class="form-group">
+              <label>کەمترین باڵانس بۆ کڕینی دڵ بە باڵانسی خۆت (دینار)</label>
+              <input type="number" id="setMinBalToBuy" min="0" value="1000" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📅 دابەشکردنی پاداشتی ٧ ڕۆژی هاتنەژوورەوە (شەممە تا هەینی)</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+            کۆی گشتی ئێستا: <strong id="dailyRewardsTotalPreview" style="color:var(--success);">1,500</strong> دینار
+          </p>
+          <div class="grid-4">
+            <div class="form-group"><label>ڕۆژی ١ (شەممە)</label><input type="number" id="dayReward0" min="0" value="100" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٢ (یەکشەممە)</label><input type="number" id="dayReward1" min="0" value="150" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٣ (دووشەممە)</label><input type="number" id="dayReward2" min="0" value="200" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٤ (سێشەممە)</label><input type="number" id="dayReward3" min="0" value="200" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٥ (چوارشەممە)</label><input type="number" id="dayReward4" min="0" value="250" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٦ (پێنجشەممە)</label><input type="number" id="dayReward5" min="0" value="250" oninput="updateDailyTotalPreview()" /></div>
+            <div class="form-group"><label>ڕۆژی ٧ (هەینی)</label><input type="number" id="dayReward6" min="0" value="350" oninput="updateDailyTotalPreview()" /></div>
+          </div>
+          <button class="btn btn-success" id="btnSaveAppSettings" onclick="saveAppSettings()">💾 پاشەکەوتکردنی هەموو ڕێکخستنەکان</button>
         </div>
       </div>
 
       <div id="tabLevels" class="hidden">
         <div class="card">
-          <h3>⚙️ ڕێکخستنی ئاستەکان (ئاستی ١، ئاستی ٢، و ئاستی ٣ بە ٥٠ پرسیار و ١٠ دڵ بۆ هەر خولێک)</h3>
+          <h3>⚙️ ڕێکخستنی ئاستەکان</h3>
           <div class="info-pill-box">
-            💡 <strong>یاسای ئاستی سێیەم:</strong> دەتوانیت تا <strong>٥٠ پرسیار</strong> دابنێیت و کاتی چالاکبوون (بە پێی خشتە) دیاری بکەیت بۆ ئەوەی لە نۆتفیکەیشن و ڕێکلامەکان ڕابگەیەنرێت. هەر بەکارهێنەرێک <strong>٥ وەڵامی دروست</strong> بداتەوە ١ دڵ ❤️ دەباتەوە تا <strong>١٠ دڵ</strong> تەواو دەبێت. هەر کاتێک خولێکی نوێ بکەیتەوە (لە هەمان ڕۆژ یان ڕۆژی دواتر)، دوگمەی <strong>(دەستپێکردنەوەی خولی نوێی ١٠ دڵ)</strong> دابگرە یان کاتەکە نوێ بکەرەوە.
+            💡 <strong>یاسای ئاستی سێیەم:</strong> تا <strong>٥٠ پرسیار</strong>، هەر بەکارهێنەرێک <strong>٥ وەڵامی دروست</strong> بداتەوە ١ دڵ ❤️ دەباتەوە تا <strong>١٠ دڵ</strong> تەواو دەبێت.
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label>هەڵبژاردنی ئاست</label>
-              <select id="editLevelSelect" onchange="loadLevelEditor()"></select>
-            </div>
-            <div class="form-group">
-              <label>دۆخی ئاست</label>
-              <select id="editLevelStatus">
-                <option value="closed">داخراو / قفڵ (Closed)</option>
-                <option value="scheduled">بەپێی کاتی دیاریکراو (Scheduled)</option>
-                <option value="open">کراوە (Open)</option>
-              </select>
-            </div>
+            <div class="form-group"><label>هەڵبژاردنی ئاست</label><select id="editLevelSelect" onchange="loadLevelEditor()"></select></div>
+            <div class="form-group"><label>دۆخی ئاست</label><select id="editLevelStatus"><option value="closed">داخراو / قفڵ (Closed)</option><option value="scheduled">بەپێی کاتی دیاریکراو (Scheduled)</option><option value="open">کراوە (Open)</option></select></div>
           </div>
           <div class="grid-2">
             <div class="form-group"><label>ناونیشانی ئاست</label><input type="text" id="editLevelTitle" /></div>
             <div class="form-group"><label>خەڵات</label><input type="text" id="editLevelPrize" /></div>
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label>کاتی دەستپێکردنی خول (بۆ نۆتفیکەیشن و ڕێکلام و کاتی چالاکبوون)</label>
-              <input type="datetime-local" id="editLevelStartTime" />
-            </div>
-            <div class="form-group">
-              <label>پلاتفۆرمی لینکی مەرج (ئارەزوومەندانە)</label>
-              <select id="editLevelLinkPlatform" onchange="autoFillLevelLinkAction()">
-                <option value="">بێ لینک</option>
-                <option value="facebook">فەیسبووک (Facebook)</option>
-                <option value="instagram">ئینستاگرام (Instagram)</option>
-                <option value="tiktok">تیکتۆک (TikTok)</option>
-                <option value="youtube">یوتیوب (YouTube)</option>
-                <option value="snapchat">سناپچات (Snapchat)</option>
-                <option value="telegram">تێلیگرام (Telegram)</option>
-                <option value="whatsapp">گروپی واتسئاپ (WhatsApp)</option>
-                <option value="x">ئێکس (X)</option>
-                <option value="other">لینکی تر</option>
-              </select>
-            </div>
+            <div class="form-group"><label>کاتی دەستپێکردنی خول</label><input type="datetime-local" id="editLevelStartTime" /></div>
+            <div class="form-group"><label>پلاتفۆرمی لینکی مەرج</label><select id="editLevelLinkPlatform" onchange="autoFillLevelLinkAction()"><option value="">بێ لینک</option><option value="facebook">فەیسبووک</option><option value="instagram">ئینستاگرام</option><option value="tiktok">تیکتۆک</option><option value="youtube">یوتیوب</option><option value="snapchat">سناپچات</option><option value="telegram">تێلیگرام</option><option value="whatsapp">واتسئاپ</option><option value="x">ئێکس (X)</option><option value="other">لینکی تر</option></select></div>
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label>جۆری داواکاری لینک</label>
-              <select id="editLevelLinkAction">
-                <option value="follow">فۆڵۆ کردن</option>
-                <option value="like">لایک کردن</option>
-                <option value="subscribe">سەبسکرایب کردن</option>
-                <option value="add">ئاد کردن</option>
-                <option value="join">جۆین کردن</option>
-                <option value="join_whatsapp">جۆینی گروپی واتسئاپ</option>
-                <option value="visit">کردنەوەی لینک</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>لینکی مەرج (URL)</label>
-              <input type="url" id="editLevelLink" placeholder="https://..." />
-            </div>
+            <div class="form-group"><label>جۆری داواکاری لینک</label><select id="editLevelLinkAction"><option value="follow">فۆڵۆ کردن</option><option value="like">لایک کردن</option><option value="subscribe">سەبسکرایب کردن</option><option value="add">ئاد کردن</option><option value="join">جۆین کردن</option><option value="join_whatsapp">جۆینی گروپی واتسئاپ</option><option value="visit">کردنەوەی لینک</option></select></div>
+            <div class="form-group"><label>لینکی مەرج (URL)</label><input type="url" id="editLevelLink" placeholder="https://..." /></div>
           </div>
           <div class="form-group"><label>کورتە وەسف</label><input type="text" id="editLevelDesc" /></div>
 
           <div id="level3SessionBox" class="hidden" style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <strong style="color:var(--accent);">❤️ دۆخی خولی چالاکی ئاستی سێیەم:</strong>
-              <div id="level3SessionSummary" style="font-size:0.84rem; color:var(--muted); margin-top:4px;">دابەشکراو: 0 / 10 دڵ</div>
-            </div>
+            <div><strong style="color:var(--accent);">❤️ دۆخی خولی چالاکی ئاستی سێیەم:</strong><div id="level3SessionSummary" style="font-size:0.84rem; color:var(--muted); margin-top:4px;">دابەشکراو: 0 / 10 دڵ</div></div>
             <button type="button" class="btn btn-warning btn-sm" onclick="startNewLevel3Session()">🔄 دەستپێکردنەوەی خولی نوێی ١٠ دڵ</button>
           </div>
 
@@ -418,7 +371,7 @@
 
         <div class="card">
           <h3 id="questionsBankHeading">❓ زیادکردنی پرسیار بۆ ئاستی هەڵبژێردراو</h3>
-          <div class="form-group"><label>دەقی پرسیار</label><input type="text" id="newQText" oninput="updateAutoTimePreview()" placeholder="پرسیارەکە لێرە بنووسە..." /></div>
+          <div class="form-group"><label>دەقی پرسیار</label><input type="text" id="newQText" oninput="updateAutoTimePreview()" /></div>
           <div class="grid-2">
             <div class="form-group"><label>هەڵبژاردەی ١</label><input type="text" id="opt0" /></div>
             <div class="form-group"><label>هەڵبژاردەی ٢</label><input type="text" id="opt1" /></div>
@@ -426,38 +379,19 @@
             <div class="form-group"><label>هەڵبژاردەی ٤</label><input type="text" id="opt3" /></div>
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label>وەڵامی ڕاست (بۆ هەڵسەنگاندنی سیستەم؛ لە ئاستی ٣ پیشانی بەشداربوو نادرێت)</label>
-              <select id="correctOptIndex">
-                <option value="0">هەڵبژاردەی ١</option>
-                <option value="1">هەڵبژاردەی ٢</option>
-                <option value="2">هەڵبژاردەی ٣</option>
-                <option value="3">هەڵبژاردەی ٤</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>کاتی پرسیار (بە چرکە — خۆکار بەپێی درێژی دەق)</label>
-              <input type="number" id="qTimeSec" min="5" max="120" value="10" />
-            </div>
+            <div class="form-group"><label>وەڵامی ڕاست</label><select id="correctOptIndex"><option value="0">هەڵبژاردەی ١</option><option value="1">هەڵبژاردەی ٢</option><option value="2">هەڵبژاردەی ٣</option><option value="3">هەڵبژاردەی ٤</option></select></div>
+            <div class="form-group"><label>کاتی پرسیار (بە چرکە)</label><input type="number" id="qTimeSec" min="5" max="120" value="10" /></div>
           </div>
           <button class="btn btn-success" onclick="addQuestionToLevel()">➕ زیادکردنی پرسیار</button>
 
           <div class="bulk-box">
-            <h3 style="margin-bottom:8px;">📥 زیادکردنی کۆمەڵە پرسیار بە یەکجار (بەبێ دەستکاریی زیادکردنی دەستی)</h3>
-            <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px; line-height:1.6;">
-              هەر دێڕێک بە نیشانەی <code>|</code> جیابکەرەوە بەم شێوەیە:<br>
-              <code>پرسیار | بژاردەی ١ | بژاردەی ٢ | بژاردەی ٣ | بژاردەی ٤ | ژمارەی وەڵامی ڕاست (1-4)</code><br>
-              یان لیستی <strong>JSON</strong> پەیست بکە (<code>[{"q":"...","options":["...","...","...","..."],"correct":0,"time":10}]</code>).
-            </p>
-            <div class="form-group">
-              <textarea id="bulkQuestionsInput" rows="6" placeholder="پایتەختی هەرێمی کوردستان کامەیە؟ | هەولێر | سلێمانی | دهۆک | هەڵەبجە | 1&#10;گەورەترین هەسارەی کۆمەڵەی خۆر چییە؟ | زەوی | موشتەری | مەریخ | زوحەل | 2"></textarea>
-            </div>
+            <h3 style="margin-bottom:8px;">📥 زیادکردنی کۆمەڵە پرسیار بە یەکجار</h3>
+            <div class="form-group"><textarea id="bulkQuestionsInput" rows="5" placeholder="پرسیار | بژاردەی ١ | بژاردەی ٢ | بژاردەی ٣ | بژاردەی ٤ | 1"></textarea></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" onclick="importBulkQuestions()">⚡ زیادکردنی کۆمەڵە پرسیار</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="clearBulkQuestionsInput()">پاککردنەوەی خانە</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearBulkQuestionsInput()">پاککردنەوە</button>
             </div>
           </div>
-
           <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
           <div id="levelQuestionsList"></div>
         </div>
@@ -468,32 +402,13 @@
           <h3>📋 دروستکردنی توێژینەوەی نوێ</h3>
           <div class="form-group"><label>ناونیشانی توێژینەوە</label><input type="text" id="surveyTitle" /></div>
           <div class="form-group"><label>پرسیاری توێژینەوە</label><input type="text" id="surveyQuestion" /></div>
-          <div class="form-group"><label>هەڵبژاردەکان (بە فاریزەی عەرەبی یاخود ئینگلیزی جیایان بکەرەوە)</label><input type="text" id="surveyOptions" placeholder="بەڵێ، نەخێر، تا ڕادەیەک" /></div>
+          <div class="form-group"><label>هەڵبژاردەکان (بە فاریزە جیایان بکەرەوە)</label><input type="text" id="surveyOptions" placeholder="بەڵێ، نەخێر" /></div>
           <div class="filter-box">
             <strong style="font-size:0.82rem; color:var(--accent);">🎯 فلتەری بەشداربووان:</strong>
             <div class="cities-checks" id="surveyCitiesWrap"></div>
             <div class="grid-2" style="margin-top:8px;">
-              <div>
-                <label>ڕەگەز</label>
-                <select id="surveyGender">
-                  <option value="all">هەموویان</option>
-                  <option value="male">نێر</option>
-                  <option value="female">مێ</option>
-                </select>
-              </div>
-              <div>
-                <label>ئاستی خوێندن</label>
-                <select id="surveyEducation">
-                  <option value="هەموویان">هەموویان</option>
-                  <option value="سەرەتایی">سەرەتایی</option>
-                  <option value="ناوەندی">ناوەندی</option>
-                  <option value="ئامادەیی">ئامادەیی</option>
-                  <option value="دیپلۆم">دیپلۆم</option>
-                  <option value="بەکالۆریۆس">بەکالۆریۆس</option>
-                  <option value="ماستەر">ماستەر</option>
-                  <option value="دکتۆرا">دکتۆرا</option>
-                </select>
-              </div>
+              <div><label>ڕەگەز</label><select id="surveyGender"><option value="all">هەموویان</option><option value="male">نێر</option><option value="female">مێ</option></select></div>
+              <div><label>ئاستی خوێندن</label><select id="surveyEducation"><option value="هەموویان">هەموویان</option><option value="سەرەتایی">سەرەتایی</option><option value="ناوەندی">ناوەندی</option><option value="ئامادەیی">ئامادەیی</option><option value="دیپلۆم">دیپلۆم</option><option value="بەکالۆریۆس">بەکالۆریۆس</option><option value="ماستەر">ماستەر</option><option value="دکتۆرا">دکتۆرا</option></select></div>
             </div>
             <div class="grid-2" style="margin-top:8px;">
               <div><label>کەمترین تەمەن</label><input type="number" id="surveyMinAge" /></div>
@@ -502,36 +417,18 @@
           </div>
           <button class="btn btn-primary" onclick="createSurvey()">بڵاوکردنەوەی توێژینەوە</button>
         </div>
-        <div class="card">
-          <h3>📊 ئەنجامی توێژینەوەکان</h3>
-          <div id="surveysResultsList"></div>
-        </div>
+        <div class="card"><h3>📊 ئەنجامی توێژینەوەکان</h3><div id="surveysResultsList"></div></div>
       </div>
 
       <div id="tabHeartReqs" class="hidden">
         <div class="card">
           <h3>❤️ داواکارییەکانی کڕینی دڵ (پشتڕاستکردنەوەی پسووڵە)</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>کات</th><th>نێرەر</th><th>بۆ ئایدی</th><th>پاکێج و بڕ</th><th>پسووڵە</th><th>دۆخ</th><th>کردار</th></tr>
-              </thead>
-              <tbody id="heartReqsTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>کات</th><th>نێرەر</th><th>بۆ ئایدی</th><th>پاکێج و بڕ</th><th>پسووڵە</th><th>دۆخ</th><th>کردار</th></tr></thead><tbody id="heartReqsTable"></tbody></table></div>
           <div class="load-more-wrap" id="heartReqsMoreWrap"></div>
         </div>
-
         <div class="card">
           <h3>🎁 تۆماری ناردنی دڵ لە نێوان هاوڕێیان</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>کات</th><th>نێرەر</th><th>وەرگر</th><th>ژمارەی دڵ</th></tr>
-              </thead>
-              <tbody id="heartTransfersTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>کات</th><th>نێرەر</th><th>وەرگر</th><th>ژمارەی دڵ</th></tr></thead><tbody id="heartTransfersTable"></tbody></table></div>
           <div class="load-more-wrap" id="heartTransfersMoreWrap"></div>
         </div>
       </div>
@@ -540,56 +437,26 @@
         <div class="card">
           <h3>🏦 زیادکردنی بانک یان جزدانێکی نوێ</h3>
           <div class="grid-2">
-            <div class="form-group">
-              <label>ناوی بانک یان جزدان *</label>
-              <input type="text" id="pmName" placeholder="بۆ نموونە: FastPay ، FIB ، ZainCash ، AsiaPay" />
-            </div>
-            <div class="form-group">
-              <label>ناوی خاوەن هەژمار (ئارەزوومەندانە)</label>
-              <input type="text" id="pmAccountName" placeholder="بۆ نموونە: ئایدار سەنتەر" />
-            </div>
+            <div class="form-group"><label>ناوی بانک یان جزدان *</label><input type="text" id="pmName" /></div>
+            <div class="form-group"><label>ناوی خاوەن هەژمار</label><input type="text" id="pmAccountName" /></div>
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label>ژمارەی مۆبایل یان ژمارە هەژمار / IBAN</label>
-              <input type="text" id="pmNumber" placeholder="بۆ نموونە: 07700000000" />
-            </div>
-            <div class="form-group">
-              <label>وێنەی بارکۆد / QR (ئارەزوومەندانە)</label>
-              <input type="file" id="pmBarcodeFile" accept="image/*" />
-            </div>
+            <div class="form-group"><label>ژمارەی مۆبایل یان ژمارە هەژمار / IBAN</label><input type="text" id="pmNumber" /></div>
+            <div class="form-group"><label>وێنەی بارکۆد / QR</label><input type="file" id="pmBarcodeFile" accept="image/*" /></div>
           </div>
-          <div class="form-group">
-            <label>تێبینی کورت (ئارەزوومەندانە)</label>
-            <input type="text" id="pmNote" placeholder="بۆ نموونە: دوای ناردنی پارە سکرینشۆت بنێرە" />
-          </div>
+          <div class="form-group"><label>تێبینی کورت</label><input type="text" id="pmNote" /></div>
           <button class="btn btn-success" id="btnAddPaymentMethod" onclick="addPaymentMethod()">➕ زیادکردنی بانک / جزدان</button>
         </div>
-
         <div class="card">
           <h3>💳 لیستی بانک و جزدانە چالاکەکان</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>ناو</th><th>ژمارە / هەژمار</th><th>بارکۆد</th><th>تێبینی</th><th>کردار</th></tr>
-              </thead>
-              <tbody id="paymentMethodsTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>ناو</th><th>ژمارە / هەژمار</th><th>بارکۆد</th><th>تێبینی</th><th>کردار</th></tr></thead><tbody id="paymentMethodsTable"></tbody></table></div>
         </div>
       </div>
 
       <div id="tabComplaints" class="hidden">
         <div class="card">
           <h3>📩 سکاڵا و داواکاری بەکارهێنەران</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>کات</th><th>بەکارهێنەر</th><th>ژمارەی مۆبایل</th><th>ڕێگەی پەیوەندی</th><th>دەق</th><th>دۆخ</th><th>کردار</th></tr>
-              </thead>
-              <tbody id="complaintsTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>کات</th><th>بەکارهێنەر</th><th>ژمارەی مۆبایل</th><th>ڕێگەی پەیوەندی</th><th>دەق</th><th>دۆخ</th><th>کردار</th></tr></thead><tbody id="complaintsTable"></tbody></table></div>
           <div class="load-more-wrap" id="complaintsMoreWrap"></div>
         </div>
       </div>
@@ -597,14 +464,7 @@
       <div id="tabUsers" class="hidden">
         <div class="card">
           <h3>👥 لیستی بەکارهێنەران و کۆنترۆڵی دڵ</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>ID</th><th>ناو / ئیمەیڵ</th><th>مۆبایل</th><th>شار / زانیاری</th><th>دڵ ❤️</th><th>کردار</th></tr>
-              </thead>
-              <tbody id="usersTable"></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>ناو / ئیمەیڵ</th><th>مۆبایل</th><th>شار / زانیاری</th><th>باڵانسی ناوخۆیی</th><th>دڵ ❤️</th><th>کردار</th></tr></thead><tbody id="usersTable"></tbody></table></div>
           <div class="load-more-wrap" id="usersMoreWrap"></div>
         </div>
       </div>
@@ -620,75 +480,36 @@
   </div>
 
   <script>
-    const CITIES = [
-      "هەموویان", "هەولێر", "سلێمانی", "دهۆک", "هەڵەبجە", "کەرکووک",
-      "ئیدارەی سەربەخۆی سۆران", "ئیدارەی سەربەخۆی زاخۆ",
-      "ئیدارەی سەربەخۆی گەرمیان", "ئیدارەی سەربەخۆی ڕاپەڕین"
-    ];
-
-    const PLATFORM_ACTION_MAP = {
-      facebook: "like",
-      instagram: "follow",
-      tiktok: "follow",
-      youtube: "subscribe",
-      snapchat: "add",
-      telegram: "join",
-      whatsapp: "join_whatsapp",
-      x: "follow",
-      other: "visit"
-    };
-
-    const ACTION_NAMES_KU = {
-      follow: "فۆڵۆ کردن",
-      like: "لایک کردن",
-      subscribe: "سەبسکرایب کردن",
-      add: "ئاد کردن",
-      join: "جۆین کردن",
-      join_whatsapp: "جۆینی گروپی واتسئاپ",
-      visit: "کردنەوەی لینک"
-    };
-
+    const CITIES = ["هەموویان","هەولێر","سلێمانی","دهۆک","هەڵەبجە","کەرکووک","ئیدارەی سەربەخۆی سۆران","ئیدارەی سەربەخۆی زاخۆ","ئیدارەی سەربەخۆی گەرمیان","ئیدارەی سەربەخۆی ڕاپەڕین"];
+    const PLATFORM_ACTION_MAP = { facebook:"like", instagram:"follow", tiktok:"follow", youtube:"subscribe", snapchat:"add", telegram:"join", whatsapp:"join_whatsapp", x:"follow", other:"visit" };
+    const ACTION_NAMES_KU = { follow:"فۆڵۆ کردن", like:"لایک کردن", subscribe:"سەبسکرایب کردن", add:"ئاد کردن", join:"جۆین کردن", join_whatsapp:"جۆینی گروپی واتسئاپ", visit:"کردنەوەی لینک" };
     const LEVEL3_MAX_HEARTS = 10;
     const LEVEL3_MAX_QUESTIONS = 50;
 
     let levelsData = {};
+    let appSettingsCache = window.XalatClient.getNormalizedSettings();
     let cachedFcmTokens = [];
     let adminSyncTimer = null;
-    let visibleCounts = {
-      promo: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
-      logs: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
-      heartReqs: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
-      heartTransfers: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
-      complaints: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20,
-      users: (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20
-    };
+    let visibleCounts = { promo: 20, logs: 20, heartReqs: 20, heartTransfers: 20, complaints: 20, users: 20 };
 
     function getFcmServerEndpoint() {
       const saved = localStorage.getItem("prsyar_fcm_server_url") || "";
       const fromConfig = (typeof APP_CONFIG !== "undefined" && (APP_CONFIG.FCM_SERVER_URL || APP_CONFIG.PUSH_API_URL)) || "";
       return saved || fromConfig;
     }
-
     function saveFcmServerUrl() {
       const input = document.getElementById("fcmServerUrl");
       if (!input) return;
-      const val = input.value.trim();
-      localStorage.setItem("prsyar_fcm_server_url", val);
-      if (val) showToast("بەستەری سێرڤەری Push پاشەکەوت کرا!", "success");
+      localStorage.setItem("prsyar_fcm_server_url", input.value.trim());
+      if (input.value.trim()) showToast("بەستەری سێرڤەری Push پاشەکەوت کرا!", "success");
     }
-
-    function hasFcmToken(u) {
-      return Boolean(u && (u.fcmToken || u.fcm_token || (Array.isArray(u.fcmTokens) && u.fcmTokens.length > 0)));
-    }
-
+    function hasFcmToken(u) { return Boolean(u && (u.fcmToken || u.fcm_token || (Array.isArray(u.fcmTokens) && u.fcmTokens.length > 0))); }
     function collectFcmTokens(usersList, fcmTokensObj) {
       const tokenSet = new Set();
       (usersList || []).forEach(u => {
         if (u.fcmToken) tokenSet.add(String(u.fcmToken).trim());
         if (u.fcm_token) tokenSet.add(String(u.fcm_token).trim());
-        if (Array.isArray(u.fcmTokens)) {
-          u.fcmTokens.forEach(t => { if (t) tokenSet.add(String(t).trim()); });
-        }
+        if (Array.isArray(u.fcmTokens)) u.fcmTokens.forEach(t => { if (t) tokenSet.add(String(t).trim()); });
       });
       if (fcmTokensObj && typeof fcmTokensObj === "object") {
         Object.values(fcmTokensObj).forEach(entry => {
@@ -698,13 +519,7 @@
       }
       return Array.from(tokenSet).filter(Boolean);
     }
-
-    function loadMoreSection(key) {
-      const step = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.PAGE_SIZE) ? APP_CONFIG.PAGE_SIZE : 20;
-      visibleCounts[key] += step;
-      refreshAllAdminData();
-    }
-
+    function loadMoreSection(key) { visibleCounts[key] += 20; refreshAllAdminData(); }
     function showToast(message, type = "error") {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
@@ -712,50 +527,22 @@
       toast.className = `toast-item toast-${type}`;
       toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transition = "opacity 0.3s";
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
+      setTimeout(() => { toast.style.opacity = "0"; toast.style.transition = "opacity 0.3s"; setTimeout(() => toast.remove(), 300); }, 3500);
     }
-
-    function autoFillPromoDefaults() {
-      const p = document.getElementById("promoPlatform").value;
-      if (PLATFORM_ACTION_MAP[p]) {
-        document.getElementById("promoActionType").value = PLATFORM_ACTION_MAP[p];
-      }
-    }
-
-    function autoFillLevelLinkAction() {
-      const p = document.getElementById("editLevelLinkPlatform").value;
-      if (p && PLATFORM_ACTION_MAP[p]) {
-        document.getElementById("editLevelLinkAction").value = PLATFORM_ACTION_MAP[p];
-      }
-    }
-
-    function buildCityCheckboxes(containerId) {
-      const wrap = document.getElementById(containerId);
-      wrap.innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${escapeHtml(c)}" ${c === "هەموویان" ? "checked" : ""} /> ${escapeHtml(c)}</label>`).join("");
-    }
-    function getCheckedCities(containerId) {
-      return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value);
-    }
+    function autoFillPromoDefaults() { const p = document.getElementById("promoPlatform").value; if (PLATFORM_ACTION_MAP[p]) document.getElementById("promoActionType").value = PLATFORM_ACTION_MAP[p]; }
+    function autoFillLevelLinkAction() { const p = document.getElementById("editLevelLinkPlatform").value; if (p && PLATFORM_ACTION_MAP[p]) document.getElementById("editLevelLinkAction").value = PLATFORM_ACTION_MAP[p]; }
+    function buildCityCheckboxes(containerId) { document.getElementById(containerId).innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${escapeHtml(c)}" ${c === "هەموویان" ? "checked" : ""} /> ${escapeHtml(c)}</label>`).join(""); }
+    function getCheckedCities(containerId) { return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value); }
 
     function adminLogin() {
       const pin = document.getElementById("adminPinInput").value.trim();
-      if (typeof APP_CONFIG === "undefined" || pin !== APP_CONFIG.ADMIN_PIN) {
-        return showToast("کۆدی نهێنی ئەدمین هەڵەیە!");
-      }
+      if (typeof APP_CONFIG === "undefined" || pin !== APP_CONFIG.ADMIN_PIN) return showToast("کۆدی نهێنی ئەدمین هەڵەیە!");
       sessionStorage.setItem("prsyar_admin_auth", "1");
       document.getElementById("adminLoginScreen").classList.add("hidden");
       document.getElementById("adminDashboard").classList.remove("hidden");
       initAdmin();
     }
-    function adminLogout() {
-      sessionStorage.removeItem("prsyar_admin_auth");
-      if (adminSyncTimer) clearInterval(adminSyncTimer);
-      location.reload();
-    }
+    function adminLogout() { sessionStorage.removeItem("prsyar_admin_auth"); if (adminSyncTimer) clearInterval(adminSyncTimer); location.reload(); }
     if (sessionStorage.getItem("prsyar_admin_auth") === "1") {
       document.getElementById("adminLoginScreen").classList.add("hidden");
       document.getElementById("adminDashboard").classList.remove("hidden");
@@ -763,44 +550,84 @@
     }
 
     async function initAdmin() {
-      if (typeof DB === "undefined") {
-        return showToast("پەیوەندی بە config.js / script.js نەبەسترا.");
-      }
+      if (typeof DB === "undefined") return showToast("پەیوەندی بە config.js / script.js نەبەسترا.");
       buildCityCheckboxes("promoCitiesWrap");
       buildCityCheckboxes("surveyCitiesWrap");
       const fcmInput = document.getElementById("fcmServerUrl");
       if (fcmInput) fcmInput.value = getFcmServerEndpoint();
 
-      const existingLevels = await DB.get("levels");
-      if (!existingLevels) {
-        await DB.set("levels", DEFAULT_LEVELS);
-        levelsData = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
-      } else {
-        levelsData = existingLevels;
-      }
+      const [existingLevels, existingSettings] = await Promise.all([DB.get("levels"), DB.get("settings/appSettings")]);
+      if (!existingLevels) { await DB.set("levels", DEFAULT_LEVELS); levelsData = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); }
+      else levelsData = existingLevels;
+
+      appSettingsCache = window.XalatClient.getNormalizedSettings(existingSettings);
+      if (!existingSettings) await DB.set("settings/appSettings", appSettingsCache);
+      populateSettingsForm(appSettingsCache);
+
       populateLevelSelect();
       await refreshAllAdminData();
       let isSyncing = false;
-      const safeRefresh = async () => {
+      adminSyncTimer = setInterval(async () => {
         if (isSyncing) return;
         isSyncing = true;
-        try {
-          await refreshAllAdminData();
-        } finally {
-          isSyncing = false;
-        }
-      };
-      adminSyncTimer = setInterval(safeRefresh, 5000);
-      window.addEventListener("beforeunload", () => {
-        if (adminSyncTimer) clearInterval(adminSyncTimer);
-      }, { once: true });
+        try { await refreshAllAdminData(); } finally { isSyncing = false; }
+      }, 5000);
+      window.addEventListener("beforeunload", () => { if (adminSyncTimer) clearInterval(adminSyncTimer); }, { once: true });
+    }
+
+    function populateSettingsForm(s) {
+      document.getElementById("setEnableDaily").checked = s.enableDailyReward;
+      document.getElementById("setEnableReferral").checked = s.enableReferralReward;
+      document.getElementById("setEnableHeartBuy").checked = s.enableHeartPurchase;
+      document.getElementById("setEnableHeartTransfer").checked = s.enableHeartTransfer;
+      document.getElementById("setRefAmount").value = s.referralRewardAmount;
+      document.getElementById("setRefWeeklyCap").value = s.referralWeeklyCap;
+      document.getElementById("setMinBalToBuy").value = s.minBalanceToBuyHeart;
+      for (let i = 0; i < 7; i++) {
+        const el = document.getElementById("dayReward" + i);
+        if (el) el.value = s.dailyRewards[i] || 0;
+      }
+      updateDailyTotalPreview();
+    }
+
+    function updateDailyTotalPreview() {
+      let total = 0;
+      for (let i = 0; i < 7; i++) total += Math.max(0, parseInt(document.getElementById("dayReward" + i)?.value || 0, 10) || 0);
+      const el = document.getElementById("dailyRewardsTotalPreview");
+      if (el) el.textContent = total.toLocaleString();
+    }
+
+    async function saveAppSettings() {
+      const btn = document.getElementById("btnSaveAppSettings");
+      btn.disabled = true; btn.textContent = "⏳ پاشەکەوتکردن...";
+      try {
+        const dailyRewards = [];
+        for (let i = 0; i < 7; i++) dailyRewards.push(Math.max(0, parseInt(document.getElementById("dayReward" + i).value || 0, 10) || 0));
+        const newSettings = window.XalatClient.getNormalizedSettings({
+          enableDailyReward: document.getElementById("setEnableDaily").checked,
+          enableReferralReward: document.getElementById("setEnableReferral").checked,
+          enableHeartPurchase: document.getElementById("setEnableHeartBuy").checked,
+          enableHeartTransfer: document.getElementById("setEnableHeartTransfer").checked,
+          referralRewardAmount: parseInt(document.getElementById("setRefAmount").value, 10) || 0,
+          referralWeeklyCap: parseInt(document.getElementById("setRefWeeklyCap").value, 10) || 20,
+          minBalanceToBuyHeart: parseInt(document.getElementById("setMinBalToBuy").value, 10) || 0,
+          dailyRewards
+        });
+        await DB.set("settings/appSettings", newSettings);
+        appSettingsCache = newSettings;
+        await DB.addLog("settings", `ڕێکخستنی پاداشت و کۆنترۆڵ نوێکرایەوە (بانگهێشت: ${newSettings.referralRewardAmount} / سەقف: ${newSettings.referralWeeklyCap})`, "ADMIN", "بەڕێوەبەر");
+        showToast("هەموو ڕێکخستنەکان بە سەرکەوتوویی پاشەکەوت کران!", "success");
+      } catch (e) { showToast("هەڵە لە پاشەکەوتکردنی ڕێکخستنەکان."); }
+      finally { btn.disabled = false; btn.textContent = "💾 پاشەکەوتکردنی هەموو ڕێکخستنەکان"; }
     }
 
     function switchAdminTab(tabName) {
-      const tabs = ["Overview", "Levels", "Surveys", "HeartReqs", "Payments", "Complaints", "Users"];
+      const tabs = ["Overview", "Settings", "Levels", "Surveys", "HeartReqs", "Payments", "Complaints", "Users"];
       tabs.forEach(t => {
-        document.getElementById("nav" + t).classList.toggle("active", t.toLowerCase() === tabName.toLowerCase());
-        document.getElementById("tab" + t).classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
+        const navEl = document.getElementById("nav" + t);
+        const tabEl = document.getElementById("tab" + t);
+        if (navEl) navEl.classList.toggle("active", t.toLowerCase() === tabName.toLowerCase());
+        if (tabEl) tabEl.classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
       });
       if (tabName === "payments") renderPaymentMethodsAdmin();
       if (tabName === "levels") updateLevel3SessionBox();
@@ -809,12 +636,7 @@
     function renderLoadMoreButton(wrapId, key, totalItems) {
       const wrap = document.getElementById(wrapId);
       if (!wrap) return;
-      if (totalItems > visibleCounts[key]) {
-        const remaining = totalItems - visibleCounts[key];
-        wrap.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="loadMoreSection('${key}')">🔽 بینینی زیاتر (${remaining} دانەی تر ماوە)</button>`;
-      } else {
-        wrap.innerHTML = "";
-      }
+      wrap.innerHTML = totalItems > visibleCounts[key] ? `<button class="btn btn-secondary btn-sm" onclick="loadMoreSection('${key}')">🔽 بینینی زیاتر (${totalItems - visibleCounts[key]} دانەی تر)</button>` : "";
     }
 
     async function refreshAllAdminData() {
@@ -825,9 +647,7 @@
           DB.get("promoLinks"), DB.get("surveys"), DB.get("surveyResponses"), DB.get("complaints"),
           DB.get("presence"), DB.get("levels"), DB.get("fcmTokens")
         ]);
-
         if (freshLevels) levelsData = freshLevels;
-
         const users = Object.values(usersObj || {});
         const parts = Object.values(partsObj || {});
         const heartReqs = Object.values(heartReqsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -837,14 +657,9 @@
         const complaints = Object.values(complaintsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
         cachedFcmTokens = collectFcmTokens(users, fcmTokensObj);
-        const fcmUsersCount = users.filter(hasFcmToken).length || cachedFcmTokens.length;
-
-        const now = Date.now();
-        const onlineUsers = Object.values(presenceObj || {}).filter(ts => now - ts < 60000).length;
-        document.getElementById("adminOnlineCount").textContent = Math.max(1, onlineUsers);
-
+        document.getElementById("adminOnlineCount").textContent = Math.max(1, Object.values(presenceObj || {}).filter(ts => Date.now() - ts < 60000).length);
         document.getElementById("kpiUsers").textContent = users.length;
-        document.getElementById("kpiFcmUsers").textContent = fcmUsersCount;
+        document.getElementById("kpiFcmUsers").textContent = users.filter(hasFcmToken).length || cachedFcmTokens.length;
         document.getElementById("kpiParticipations").textContent = parts.length;
         document.getElementById("kpiPendingHearts").textContent = heartReqs.filter(r => r.status === "چاوەڕوانە").length;
 
@@ -859,171 +674,60 @@
       } catch (e) {}
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
+    function escapeHtml(str) { return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
     async function sendNotification() {
-      const titleInput = document.getElementById("notifTitle").value.trim();
-      const title = titleInput || "بزانە و خەڵات وەربگرە";
+      const title = document.getElementById("notifTitle").value.trim() || "بزانە و خەڵات وەربگرە";
       const targetLevel = document.getElementById("notifTargetLevel").value;
       const message = document.getElementById("notifMessage").value.trim();
       const scheduledTime = document.getElementById("notifScheduleTime").value;
       const shouldSendPush = document.getElementById("notifSendPush").checked;
       const fcmEndpoint = getFcmServerEndpoint();
       if (!message) return showToast("تکایە دەقی نۆتفیکەیشن بنووسە.");
-
       const scheduledTs = scheduledTime ? new Date(scheduledTime).getTime() : null;
-      if (scheduledTime && Number.isNaN(scheduledTs)) {
-        return showToast("کاتی دیاریکراو دروست نییە.");
-      }
-
       const btn = document.getElementById("btnSendNotif");
-      btn.disabled = true;
-      btn.textContent = "⏳ خەریکە دەنێردرێت...";
-
+      btn.disabled = true; btn.textContent = "⏳ ناردن...";
       try {
         const id = "notif_" + Date.now();
         const isImmediate = !scheduledTs || scheduledTs <= Date.now();
-
-        await DB.set(`notifications/${id}`, {
-          id,
-          title,
-          targetLevel,
-          message,
-          scheduledTime: scheduledTime || "",
-          scheduledTs: scheduledTs || null,
-          deliverNow: isImmediate,
-          sendPush: shouldSendPush,
-          showCloseAfterMs: 10000,
-          autoDismissMs: 15000,
-          timestamp: Date.now()
-        });
-
-        let pushStatusText = "";
-        if (shouldSendPush && isImmediate) {
-          if (fcmEndpoint && cachedFcmTokens.length > 0) {
-            try {
-              const resp = await fetch(fcmEndpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  title,
-                  body: message,
-                  message,
-                  targetLevel,
-                  tokens: cachedFcmTokens
-                })
-              });
-              if (resp.ok) {
-                pushStatusText = ` + Push بۆ ${cachedFcmTokens.length} ئامێر نێردرا`;
-              } else {
-                pushStatusText = " (سێرڤەری Push وەڵامی هەڵەی دایەوە)";
-              }
-            } catch (err) {
-              pushStatusText = " (پەیوەندی بە سێرڤەری Render نەبەسترا)";
-            }
-          } else if (!fcmEndpoint) {
-            pushStatusText = " (بۆ Push بەستەری سێرڤەری Render بنووسە)";
-          } else {
-            pushStatusText = " (هیچ FCM tokenێک تۆمار نەکراوە)";
-          }
+        await DB.set(`notifications/${id}`, { id, title, targetLevel, message, scheduledTime: scheduledTime || "", scheduledTs: scheduledTs || null, deliverNow: isImmediate, sendPush: shouldSendPush, showCloseAfterMs: 10000, autoDismissMs: 15000, timestamp: Date.now() });
+        if (shouldSendPush && isImmediate && fcmEndpoint && cachedFcmTokens.length > 0) {
+          try { await fetch(fcmEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, body: message, message, targetLevel, tokens: cachedFcmTokens }) }); } catch (e) {}
         }
-
-        await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel} - ${title}): ${message}${pushStatusText}`, "ADMIN", "بەڕێوەبەر");
-        document.getElementById("notifTitle").value = "";
-        document.getElementById("notifMessage").value = "";
-        document.getElementById("notifScheduleTime").value = "";
-        showToast(
-          (isImmediate
-            ? "نۆتفیکەیشن تۆمارکرا و بۆ داشبۆردی یاریزانان نێردرا!"
-            : "نۆتفیکەیشن بە پێی کاتی دیاریکراو خشتەبەندی کرا!") + pushStatusText,
-          "success"
-        );
+        await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel}): ${message}`, "ADMIN", "بەڕێوەبەر");
+        document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifScheduleTime").value = "";
+        showToast("نۆتفیکەیشن نێردرا!", "success");
         refreshAllAdminData();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "ناردنی نۆتفیکەیشن";
-      }
+      } finally { btn.disabled = false; btn.textContent = "ناردنی نۆتفیکەیشن"; }
     }
 
     async function addPromoLink() {
-      const platform = document.getElementById("promoPlatform").value;
-      const actionType = document.getElementById("promoActionType").value;
       const title = document.getElementById("promoTitle").value.trim();
       const url = document.getElementById("promoUrl").value.trim();
-      const startTime = document.getElementById("promoStart").value;
-      const endTime = document.getElementById("promoEnd").value;
-      const maxViewsVal = document.getElementById("promoMaxViews").value;
       if (!title || !url) return showToast("ناونیشان و لینک پێویستن.");
       const id = "link_" + Date.now();
       await DB.set(`promoLinks/${id}`, {
-        id, platform, actionType, title, url, startTime, endTime,
-        maxViews: maxViewsVal ? parseInt(maxViewsVal, 10) : null,
-        viewsCount: 0, clickedBy: {},
-        targetCities: getCheckedCities("promoCitiesWrap"),
-        targetGender: document.getElementById("promoGender").value,
-        targetEducation: document.getElementById("promoEducation").value,
-        minAge: document.getElementById("promoMinAge").value || null,
-        maxAge: document.getElementById("promoMaxAge").value || null,
-        timestamp: Date.now()
+        id, platform: document.getElementById("promoPlatform").value, actionType: document.getElementById("promoActionType").value,
+        title, url, startTime: document.getElementById("promoStart").value, endTime: document.getElementById("promoEnd").value,
+        maxViews: document.getElementById("promoMaxViews").value ? parseInt(document.getElementById("promoMaxViews").value, 10) : null,
+        viewsCount: 0, clickedBy: {}, targetCities: getCheckedCities("promoCitiesWrap"), targetGender: document.getElementById("promoGender").value,
+        targetEducation: document.getElementById("promoEducation").value, minAge: document.getElementById("promoMinAge").value || null,
+        maxAge: document.getElementById("promoMaxAge").value || null, timestamp: Date.now()
       });
-      document.getElementById("promoTitle").value = "";
-      document.getElementById("promoUrl").value = "";
-      document.getElementById("promoMaxViews").value = "";
-      showToast("لینک زیادکرا!", "success");
-      refreshAllAdminData();
+      document.getElementById("promoTitle").value = ""; document.getElementById("promoUrl").value = ""; document.getElementById("promoMaxViews").value = "";
+      showToast("لینک زیادکرا!", "success"); refreshAllAdminData();
     }
-
     function renderPromoLinks(promos) {
       const tb = document.getElementById("promoLinksTable");
-      if (promos.length === 0) {
-        tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ لینکێک زیاد نەکراوە</td></tr>';
-        document.getElementById("promoLinksMoreWrap").innerHTML = "";
-        return;
-      }
-      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => {
-        const rem = lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور";
-        const actText = ACTION_NAMES_KU[lk.actionType] || "سەردان";
-        return `
-          <tr>
-            <td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(actText)}</small></td>
-            <td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td>
-            <td>${lk.viewsCount || 0}${lk.maxViews ? " / " + lk.maxViews : ""}</td>
-            <td>${rem}</td>
-            <td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${escapeHtml(lk.id)}')">سڕینەوە</button></td>
-          </tr>
-        `;
-      }).join("");
+      if (promos.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ لینکێک زیاد نەکراوە</td></tr>'; document.getElementById("promoLinksMoreWrap").innerHTML = ""; return; }
+      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => `<tr><td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(ACTION_NAMES_KU[lk.actionType] || "سەردان")}</small></td><td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td><td>${lk.viewsCount || 0}${lk.maxViews ? " / " + lk.maxViews : ""}</td><td>${lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور"}</td><td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${escapeHtml(lk.id)}')">سڕینەوە</button></td></tr>`).join("");
       renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length);
     }
-
-    async function deletePromoLink(id) {
-      await DB.remove(`promoLinks/${id}`);
-      showToast("لینک سڕایەوە.", "info");
-      refreshAllAdminData();
-    }
-
+    async function deletePromoLink(id) { await DB.remove(`promoLinks/${id}`); showToast("لینک سڕایەوە.", "info"); refreshAllAdminData(); }
     function renderLogs(logs) {
       const tb = document.getElementById("logsTable");
-      if (logs.length === 0) {
-        tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ چالاکییەک تۆمار نەکراوە</td></tr>';
-        document.getElementById("logsMoreWrap").innerHTML = "";
-        return;
-      }
-      tb.innerHTML = logs.slice(0, visibleCounts.logs).map(l => `
-        <tr>
-          <td>${formatKurdishDate(l.timestamp)}</td>
-          <td>${escapeHtml(l.userName || "-")}</td>
-          <td><code>${escapeHtml(l.userId || "-")}</code></td>
-          <td>${escapeHtml(l.message)}</td>
-        </tr>
-      `).join("");
+      if (logs.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ چالاکییەک تۆمار نەکراوە</td></tr>'; document.getElementById("logsMoreWrap").innerHTML = ""; return; }
+      tb.innerHTML = logs.slice(0, visibleCounts.logs).map(l => `<tr><td>${formatKurdishDate(l.timestamp)}</td><td>${escapeHtml(l.userName || "-")}</td><td><code>${escapeHtml(l.userId || "-")}</code></td><td>${escapeHtml(l.message)}</td></tr>`).join("");
       renderLoadMoreButton("logsMoreWrap", "logs", logs.length);
     }
 
@@ -1031,53 +735,28 @@
       const sel = document.getElementById("editLevelSelect");
       const currentVal = sel.value || "level1";
       sel.innerHTML = "";
-      ["level1", "level2", "level3"].forEach(k => {
-        const lv = levelsData[k] || DEFAULT_LEVELS[k];
-        const opt = document.createElement("option");
-        opt.value = k;
-        opt.textContent = `${lv.title} (${k})`;
-        sel.appendChild(opt);
-      });
-      sel.value = currentVal;
-      loadLevelEditor();
+      ["level1", "level2", "level3"].forEach(k => { const lv = levelsData[k] || DEFAULT_LEVELS[k]; const opt = document.createElement("option"); opt.value = k; opt.textContent = `${lv.title} (${k})`; sel.appendChild(opt); });
+      sel.value = currentVal; loadLevelEditor();
     }
-
     function updateLevel3SessionBox() {
       const key = document.getElementById("editLevelSelect").value;
       const box = document.getElementById("level3SessionBox");
       if (!box) return;
-      if (key !== "level3") {
-        box.classList.add("hidden");
-        return;
-      }
+      if (key !== "level3") { box.classList.add("hidden"); return; }
       box.classList.remove("hidden");
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
       const sid = lv.sessionId || lv.startTime || "default_session";
-      const rewards = (lv.sessionRewards && lv.sessionRewards[sid]) || {};
-      const count = Object.keys(rewards).length;
-      document.getElementById("level3SessionSummary").textContent =
-        `دابەشکراو لەم خولەدا: ${count} / ${LEVEL3_MAX_HEARTS} دڵ | ژمارەی پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS}`;
+      const count = Object.keys((lv.sessionRewards && lv.sessionRewards[sid]) || {}).length;
+      document.getElementById("level3SessionSummary").textContent = `دابەشکراو لەم خولەدا: ${count} / ${LEVEL3_MAX_HEARTS} دڵ | پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS}`;
     }
-
     async function startNewLevel3Session() {
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
       const newSessionId = "l3_session_" + Date.now();
       const updatedRewards = { ...(lv.sessionRewards || {}), [newSessionId]: {} };
-      await DB.update("levels/level3", {
-        sessionId: newSessionId,
-        sessionRewards: updatedRewards,
-        updatedAt: Date.now()
-      });
-      levelsData.level3 = {
-        ...lv,
-        sessionId: newSessionId,
-        sessionRewards: updatedRewards,
-        updatedAt: Date.now()
-      };
-      updateLevel3SessionBox();
-      showToast("خولی نوێی ١٠ دڵی ئاستی سێیەم چالاک کرا! بەکارهێنەران دەتوانن بەشدار ببنەوە.", "success");
+      await DB.update("levels/level3", { sessionId: newSessionId, sessionRewards: updatedRewards, updatedAt: Date.now() });
+      levelsData.level3 = { ...lv, sessionId: newSessionId, sessionRewards: updatedRewards, updatedAt: Date.now() };
+      updateLevel3SessionBox(); showToast("خولی نوێی ١٠ دڵ چالاک کرا!", "success");
     }
-
     function loadLevelEditor() {
       const key = document.getElementById("editLevelSelect").value;
       const lv = levelsData[key] || DEFAULT_LEVELS[key];
@@ -1089,496 +768,174 @@
       document.getElementById("editLevelLinkPlatform").value = lv.requiredLinkPlatform || "";
       document.getElementById("editLevelLinkAction").value = lv.requiredLinkAction || "follow";
       document.getElementById("editLevelLink").value = lv.requiredLink || "";
-
       const qList = lv.questions || [];
-      document.getElementById("questionsBankHeading").textContent =
-        key === "level3"
-          ? `❓ بانکی پرسیارەکانی ئاستی سێیەم (${qList.length} / ${LEVEL3_MAX_QUESTIONS} پرسیار)`
-          : `❓ زیادکردنی پرسیار بۆ ئاستی هەڵبژێردراو (${qList.length} پرسیار)`;
-
-      updateLevel3SessionBox();
-      updateAutoTimePreview();
-      renderLevelQuestionsList(key, qList);
+      document.getElementById("questionsBankHeading").textContent = key === "level3" ? `❓ بانکی پرسیارەکانی ئاستی سێیەم (${qList.length} / ${LEVEL3_MAX_QUESTIONS})` : `❓ پرسیارەکان (${qList.length})`;
+      updateLevel3SessionBox(); updateAutoTimePreview(); renderLevelQuestionsList(key, qList);
     }
-
-    function updateAutoTimePreview() {
-      const txt = document.getElementById("newQText").value;
-      document.getElementById("qTimeSec").value = calcAutoTime(txt);
-    }
-
+    function updateAutoTimePreview() { document.getElementById("qTimeSec").value = calcAutoTime(document.getElementById("newQText").value); }
     async function saveLevelSettings() {
       const key = document.getElementById("editLevelSelect").value;
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const newStartTime = document.getElementById("editLevelStartTime").value;
-      const payload = {
-        ...existing,
-        title: document.getElementById("editLevelTitle").value.trim(),
-        prize: document.getElementById("editLevelPrize").value.trim(),
-        desc: document.getElementById("editLevelDesc").value.trim(),
-        status: document.getElementById("editLevelStatus").value,
-        startTime: newStartTime,
-        requiredLinkPlatform: document.getElementById("editLevelLinkPlatform").value,
-        requiredLinkAction: document.getElementById("editLevelLinkAction").value,
-        requiredLink: document.getElementById("editLevelLink").value.trim(),
-        updatedAt: Date.now()
-      };
-      if (key === "level3" && newStartTime && newStartTime !== existing.startTime) {
-        payload.sessionId = "l3_session_" + Date.now();
-        payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} };
-      }
-      levelsData[key] = payload;
-      await DB.set(`levels/${key}`, payload);
-      updateLevel3SessionBox();
-      showToast("ڕێکخستنی ئاست پاشەکەوت کرا!", "success");
+      const payload = { ...existing, title: document.getElementById("editLevelTitle").value.trim(), prize: document.getElementById("editLevelPrize").value.trim(), desc: document.getElementById("editLevelDesc").value.trim(), status: document.getElementById("editLevelStatus").value, startTime: newStartTime, requiredLinkPlatform: document.getElementById("editLevelLinkPlatform").value, requiredLinkAction: document.getElementById("editLevelLinkAction").value, requiredLink: document.getElementById("editLevelLink").value.trim(), updatedAt: Date.now() };
+      if (key === "level3" && newStartTime && newStartTime !== existing.startTime) { payload.sessionId = "l3_session_" + Date.now(); payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} }; }
+      levelsData[key] = payload; await DB.set(`levels/${key}`, payload); updateLevel3SessionBox(); showToast("ڕێکخستنی ئاست پاشەکەوت کرا!", "success");
     }
-
     async function addQuestionToLevel() {
       const key = document.getElementById("editLevelSelect").value;
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const currentQs = Array.isArray(existing.questions) ? existing.questions : [];
-
-      if (key === "level3" && currentQs.length >= LEVEL3_MAX_QUESTIONS) {
-        return showToast(`سنووری بانکی ئاستی سێیەم ${LEVEL3_MAX_QUESTIONS} پرسیارە!`);
-      }
-
+      if (key === "level3" && currentQs.length >= LEVEL3_MAX_QUESTIONS) return showToast(`سنوور ${LEVEL3_MAX_QUESTIONS} پرسیارە!`);
       const q = document.getElementById("newQText").value.trim();
       const opts = [0, 1, 2, 3].map(i => document.getElementById("opt" + i).value.trim());
-      const correct = parseInt(document.getElementById("correctOptIndex").value, 10);
-      const time = parseInt(document.getElementById("qTimeSec").value, 10) || calcAutoTime(q);
       if (!q || opts.some(o => !o)) return showToast("تکایە پرسیار و هەر ٤ هەڵبژاردەکە بنووسە.");
-      const newQ = { id: "q_" + Date.now(), q, options: opts, correct, time };
-      const updatedQs = [...currentQs, newQ];
-      levelsData[key] = { ...existing, questions: updatedQs };
-      await DB.set(`levels/${key}`, levelsData[key]);
-      document.getElementById("newQText").value = "";
-      [0, 1, 2, 3].forEach(i => document.getElementById("opt" + i).value = "");
-      loadLevelEditor();
-      showToast("پرسیار زیادکرا!", "success");
+      const updatedQs = [...currentQs, { id: "q_" + Date.now(), q, options: opts, correct: parseInt(document.getElementById("correctOptIndex").value, 10), time: parseInt(document.getElementById("qTimeSec").value, 10) || calcAutoTime(q) }];
+      levelsData[key] = { ...existing, questions: updatedQs }; await DB.set(`levels/${key}`, levelsData[key]);
+      document.getElementById("newQText").value = ""; [0, 1, 2, 3].forEach(i => document.getElementById("opt" + i).value = "");
+      loadLevelEditor(); showToast("پرسیار زیادکرا!", "success");
     }
-
-    function clearBulkQuestionsInput() {
-      document.getElementById("bulkQuestionsInput").value = "";
-    }
-
+    function clearBulkQuestionsInput() { document.getElementById("bulkQuestionsInput").value = ""; }
     function parseBulkQuestionsText(rawText) {
       const trimmed = rawText.trim();
-      if (!trimmed) return { items: [], error: "تکایە لیستێک لە پرسیارەکان بنووسە یان پەیست بکە." };
-
+      if (!trimmed) return { items: [], error: "تکایە لیستێک لە پرسیارەکان بنووسە." };
       if (trimmed.startsWith("[")) {
         try {
           const parsed = JSON.parse(trimmed);
-          if (!Array.isArray(parsed) || parsed.length === 0) {
-            return { items: [], error: "JSONـەکە دەبێت لیستێکی پرسیار بێت." };
-          }
-          const items = [];
-          for (let i = 0; i < parsed.length; i++) {
-            const row = parsed[i];
-            const q = String(row.q || row.question || "").trim();
-            const options = Array.isArray(row.options) ? row.options.map(o => String(o || "").trim()) : [];
-            const rawCorr = Number.isInteger(row.correct) ? row.correct : parseInt(row.correct, 10);
-            const correct = rawCorr >= 0 && rawCorr <= 3 ? rawCorr : 0;
-            if (!q || options.length !== 4 || options.some(o => !o)) {
-              return { items: [], error: `هەڵە لە پرسیاری ژمارە ${i + 1} لە JSON: دەق و ٤ بژاردە پێویستن.` };
-            }
-            const time = parseInt(row.time, 10) || calcAutoTime(q);
-            items.push({ q, options, correct, time });
-          }
+          const items = parsed.map((row) => ({ q: String(row.q || row.question || "").trim(), options: (row.options || []).map(o => String(o || "").trim()), correct: parseInt(row.correct, 10) || 0, time: parseInt(row.time, 10) || calcAutoTime(row.q || "") }));
           return { items, error: null };
-        } catch (err) {
-          return { items: [], error: "فۆرماتی JSON هەڵەیە؛ تکایە پشکنینی بکە." };
-        }
+        } catch (err) { return { items: [], error: "فۆرماتی JSON هەڵەیە." }; }
       }
-
       const lines = trimmed.split(/\r\n|\r|\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
       for (let i = 0; i < lines.length; i++) {
         const parts = lines[i].split("|").map(p => p.trim());
-        if (parts.length < 5) {
-          return { items: [], error: `هەڵە لە دێڕی ${i + 1}: لانی کەم پرسیار و ٤ هەڵبژاردە بە | بنووسە.` };
-        }
-        const q = parts[0];
-        const options = parts.slice(1, 5);
-        if (!q || options.some(o => !o)) {
-          return { items: [], error: `هەڵە لە دێڕی ${i + 1}: دەق یان یەکێک لە هەڵبژاردەکان بەتاڵە.` };
-        }
-        let correct = 0;
-        if (parts[5] !== undefined && parts[5] !== "") {
-          const num = parseInt(parts[5], 10);
-          if (num >= 1 && num <= 4) correct = num - 1;
-          else if (num >= 0 && num <= 3) correct = num;
-        }
-        const time = parts[6] ? (parseInt(parts[6], 10) || calcAutoTime(q)) : calcAutoTime(q);
-        items.push({ q, options, correct, time });
+        if (parts.length < 5) return { items: [], error: `هەڵە لە دێڕی ${i + 1}` };
+        const num = parseInt(parts[5], 10);
+        const correct = (num >= 1 && num <= 4) ? num - 1 : ((num >= 0 && num <= 3) ? num : 0);
+        items.push({ q: parts[0], options: parts.slice(1, 5), correct, time: parts[6] ? (parseInt(parts[6], 10) || calcAutoTime(parts[0])) : calcAutoTime(parts[0]) });
       }
       return { items, error: null };
     }
-
     async function importBulkQuestions() {
       const key = document.getElementById("editLevelSelect").value;
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const currentQs = Array.isArray(existing.questions) ? existing.questions : [];
-      const raw = document.getElementById("bulkQuestionsInput").value;
-
-      const { items, error } = parseBulkQuestionsText(raw);
+      const { items, error } = parseBulkQuestionsText(document.getElementById("bulkQuestionsInput").value);
       if (error) return showToast(error);
-
-      let toAdd = items;
-      let truncatedMsg = "";
-      if (key === "level3") {
-        const availableSlots = Math.max(0, LEVEL3_MAX_QUESTIONS - currentQs.length);
-        if (availableSlots === 0) {
-          return showToast(`بانکی ئاستی سێیەم پڕە (${LEVEL3_MAX_QUESTIONS} / ${LEVEL3_MAX_QUESTIONS} پرسیار).`);
-        }
-        if (items.length > availableSlots) {
-          toAdd = items.slice(0, availableSlots);
-          truncatedMsg = ` (تەنها ${availableSlots} پرسیار زیادکرا تا بگاتە سنووری ${LEVEL3_MAX_QUESTIONS})`;
-        }
-      }
-
-      const baseTs = Date.now();
-      const stamped = toAdd.map((item, idx) => ({
-        id: `q_${baseTs}_${idx}`,
-        ...item
-      }));
-
-      const updatedQs = [...currentQs, ...stamped];
-      levelsData[key] = { ...existing, questions: updatedQs };
-      await DB.set(`levels/${key}`, levelsData[key]);
-      document.getElementById("bulkQuestionsInput").value = "";
-      loadLevelEditor();
-      showToast(`${stamped.length} پرسیار زیادکرا!${truncatedMsg}`, "success");
+      let toAdd = key === "level3" ? items.slice(0, Math.max(0, LEVEL3_MAX_QUESTIONS - currentQs.length)) : items;
+      if (toAdd.length === 0) return showToast("بانکی پرسیارەکان پڕە.");
+      const updatedQs = [...currentQs, ...toAdd.map((item, idx) => ({ id: `q_${Date.now()}_${idx}`, ...item }))];
+      levelsData[key] = { ...existing, questions: updatedQs }; await DB.set(`levels/${key}`, levelsData[key]);
+      document.getElementById("bulkQuestionsInput").value = ""; loadLevelEditor(); showToast(`${toAdd.length} پرسیار زیادکرا!`, "success");
     }
-
     function renderLevelQuestionsList(levelKey, questions) {
       const wrap = document.getElementById("levelQuestionsList");
-      if (!questions || questions.length === 0) {
-        wrap.innerHTML = '<div class="empty">هیچ پرسیارێک لەم ئاستەدا نییە.</div>';
-        return;
-      }
-      wrap.innerHTML = questions.map((item, idx) => `
-        <div class="question-item">
-          <div>
-            <strong>${idx + 1}. ${escapeHtml(item.q)}</strong><br>
-            <small style="color:var(--muted);">هەڵبژاردەی ڕاست: ${escapeHtml(item.options[item.correct])} | کات: ${escapeHtml(item.time)} چرکە</small>
-          </div>
-          <button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${escapeHtml(levelKey)}', ${idx})">سڕینەوە</button>
-        </div>
-      `).join("");
+      if (!questions || questions.length === 0) { wrap.innerHTML = '<div class="empty">هیچ پرسیارێک نییە.</div>'; return; }
+      wrap.innerHTML = questions.map((item, idx) => `<div class="question-item"><div><strong>${idx + 1}. ${escapeHtml(item.q)}</strong><br><small style="color:var(--muted);">ڕاست: ${escapeHtml(item.options[item.correct])} | ${escapeHtml(item.time)}چ</small></div><button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${escapeHtml(levelKey)}', ${idx})">سڕینەوە</button></div>`).join("");
     }
-
     async function deleteQuestionFromLevel(levelKey, idx) {
       const existing = levelsData[levelKey];
-      const updated = existing.questions.filter((_, i) => i !== idx);
-      levelsData[levelKey] = { ...existing, questions: updated };
-      await DB.set(`levels/${levelKey}`, levelsData[levelKey]);
-      loadLevelEditor();
-      showToast("پرسیار سڕایەوە.", "info");
+      levelsData[levelKey] = { ...existing, questions: existing.questions.filter((_, i) => i !== idx) };
+      await DB.set(`levels/${levelKey}`, levelsData[levelKey]); loadLevelEditor(); showToast("پرسیار سڕایەوە.", "info");
     }
 
     async function createSurvey() {
-      const title = document.getElementById("surveyTitle").value.trim();
-      const question = document.getElementById("surveyQuestion").value.trim();
-      const rawOpts = document.getElementById("surveyOptions").value.trim();
-      const options = rawOpts.split(/[,،]/).map(s => s.trim()).filter(Boolean);
-      if (!title || !question || options.length < 2) return showToast("ناونیشان، پرسیار و لانی کەم ٢ هەڵبژاردە بنووسە.");
+      const title = document.getElementById("surveyTitle").value.trim(), question = document.getElementById("surveyQuestion").value.trim();
+      const options = document.getElementById("surveyOptions").value.trim().split(/[,،]/).map(s => s.trim()).filter(Boolean);
+      if (!title || !question || options.length < 2) return showToast("ناونیشان، پرسیار و ٢ هەڵبژاردە بنووسە.");
       const id = "srv_" + Date.now();
-      await DB.set(`surveys/${id}`, {
-        id, title, question, options,
-        targetCities: getCheckedCities("surveyCitiesWrap"),
-        targetGender: document.getElementById("surveyGender").value,
-        targetEducation: document.getElementById("surveyEducation").value,
-        minAge: document.getElementById("surveyMinAge").value || null,
-        maxAge: document.getElementById("surveyMaxAge").value || null,
-        timestamp: Date.now()
-      });
-      document.getElementById("surveyTitle").value = "";
-      document.getElementById("surveyQuestion").value = "";
-      document.getElementById("surveyOptions").value = "";
-      showToast("توێژینەوە بڵاوکرایەوە!", "success");
-      refreshAllAdminData();
+      await DB.set(`surveys/${id}`, { id, title, question, options, targetCities: getCheckedCities("surveyCitiesWrap"), targetGender: document.getElementById("surveyGender").value, targetEducation: document.getElementById("surveyEducation").value, minAge: document.getElementById("surveyMinAge").value || null, maxAge: document.getElementById("surveyMaxAge").value || null, timestamp: Date.now() });
+      document.getElementById("surveyTitle").value = ""; document.getElementById("surveyQuestion").value = ""; document.getElementById("surveyOptions").value = "";
+      showToast("توێژینەوە بڵاوکرایەوە!", "success"); refreshAllAdminData();
     }
-
     function renderSurveysAdmin(surveys, responsesObj) {
       const wrap = document.getElementById("surveysResultsList");
-      if (surveys.length === 0) {
-        wrap.innerHTML = '<div class="empty">هیچ توێژینەوەیەک دروست نەکراوە.</div>';
-        return;
-      }
+      if (surveys.length === 0) { wrap.innerHTML = '<div class="empty">هیچ توێژینەوەیەک نییە.</div>'; return; }
       wrap.innerHTML = surveys.map(sv => {
-        const resMap = responsesObj[sv.id] || {};
-        const votes = Object.values(resMap);
-        const counts = {};
-        sv.options.forEach(o => counts[o] = 0);
-        votes.forEach(v => { counts[v.answer] = (counts[v.answer] || 0) + 1; });
-        const statsHtml = sv.options.map(o => `<li>${escapeHtml(o)}: <strong>${counts[o] || 0}</strong> دەنگ</li>`).join("");
-        const votersHtml = votes.map(v => `<small>• ${escapeHtml(v.userName)} (${escapeHtml(v.userId)}) — ${escapeHtml(v.city || "-")}: <strong>${escapeHtml(v.answer)}</strong></small>`).join("<br>");
-        return `
-          <div class="question-item" style="display:block; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>📊 ${escapeHtml(sv.title)}</strong>
-              <button class="btn btn-danger btn-sm" onclick="deleteSurvey('${escapeHtml(sv.id)}')">سڕینەوە</button>
-            </div>
-            <p style="margin:6px 0; color:var(--muted);">${escapeHtml(sv.question)}</p>
-            <ul style="padding-right:18px; margin-bottom:8px;">${statsHtml}</ul>
-            <div>${votersHtml || "<small style='color:var(--muted);'>هێشتا کەس دەنگی نەداوە</small>"}</div>
-          </div>
-        `;
+        const votes = Object.values(responsesObj[sv.id] || {});
+        const counts = {}; sv.options.forEach(o => counts[o] = 0); votes.forEach(v => { counts[v.answer] = (counts[v.answer] || 0) + 1; });
+        return `<div class="question-item" style="display:block; margin-bottom:12px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>📊 ${escapeHtml(sv.title)}</strong><button class="btn btn-danger btn-sm" onclick="deleteSurvey('${escapeHtml(sv.id)}')">سڕینەوە</button></div><p style="margin:6px 0; color:var(--muted);">${escapeHtml(sv.question)}</p><ul style="padding-right:18px;">${sv.options.map(o => `<li>${escapeHtml(o)}: <strong>${counts[o] || 0}</strong></li>`).join("")}</ul></div>`;
       }).join("");
     }
-
-    async function deleteSurvey(id) {
-      await DB.remove(`surveys/${id}`);
-      await DB.remove(`surveyResponses/${id}`);
-      refreshAllAdminData();
-    }
+    async function deleteSurvey(id) { await DB.remove(`surveys/${id}`); await DB.remove(`surveyResponses/${id}`); refreshAllAdminData(); }
 
     function renderHeartRequests(reqs) {
       const tb = document.getElementById("heartReqsTable");
-      if (reqs.length === 0) {
-        tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ داواکارییەکی کڕینی دڵ نییە</td></tr>';
-        document.getElementById("heartReqsMoreWrap").innerHTML = "";
-        return;
-      }
+      if (reqs.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ داواکارییەکی کڕینی دڵ نییە</td></tr>'; document.getElementById("heartReqsMoreWrap").innerHTML = ""; return; }
       tb.innerHTML = reqs.slice(0, visibleCounts.heartReqs).map(r => {
         const badgeCls = r.status === "پەسەندکرا" ? "badge-open" : r.status === "ڕەتکرایەوە" ? "badge-closed" : "badge-pending";
-        const targetDisp = `${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)`;
-        const pkgDisp = `${r.hearts || 1} دڵ ❤️<br><small style="color:var(--muted);">${Number(r.amount || 0).toLocaleString()} دینار</small>`;
-        const safeCap = escapeHtml(`پسووڵەی ${r.senderUserName || r.userName || ""} بۆ ${r.targetUserId || ""}`);
-        return `
-          <tr>
-            <td>${formatKurdishDate(r.timestamp)}</td>
-            <td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td>
-            <td>${targetDisp}</td>
-            <td>${pkgDisp}</td>
-            <td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" data-caption="${safeCap}" onclick="openImageModal(this.src, this.getAttribute('data-caption'))" />` : "-"}</td>
-            <td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
-            <td>
-              ${r.status === "چاوەڕوانە" ? `
-                <button class="btn btn-success btn-sm" onclick="approveHeartReq('${escapeHtml(r.id)}')">پەسەندکردن</button>
-                <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${escapeHtml(r.id)}')">ڕەتکردنەوە</button>
-              ` : "-"}
-            </td>
-          </tr>
-        `;
+        return `<tr><td>${formatKurdishDate(r.timestamp)}</td><td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td><td>${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)</td><td>${r.hearts || 1} دڵ ❤️<br><small>${Number(r.amount || 0).toLocaleString()} دینار</small></td><td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" onclick="openImageModal(this.src, 'پسووڵە')" />` : "-"}</td><td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td><td>${r.status === "چاوەڕوانە" ? `<button class="btn btn-success btn-sm" onclick="approveHeartReq('${escapeHtml(r.id)}')">پەسەندکردن</button> <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${escapeHtml(r.id)}')">ڕەتکردنەوە</button>` : "-"}</td></tr>`;
       }).join("");
       renderLoadMoreButton("heartReqsMoreWrap", "heartReqs", reqs.length);
     }
-
     function renderHeartTransfers(transfers) {
       const tb = document.getElementById("heartTransfersTable");
-      if (!tb) return;
-      if (transfers.length === 0) {
-        tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ناردنێکی دڵ لە نێوان بەکارهێنەران تۆمار نەکراوە</td></tr>';
-        document.getElementById("heartTransfersMoreWrap").innerHTML = "";
-        return;
-      }
-      tb.innerHTML = transfers.slice(0, visibleCounts.heartTransfers).map(t => `
-        <tr>
-          <td>${formatKurdishDate(t.timestamp)}</td>
-          <td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td>
-          <td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td>
-          <td><strong>${t.hearts || 0} ❤️</strong></td>
-        </tr>
-      `).join("");
+      if (transfers.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ناردنێکی دڵ تۆمار نەکراوە</td></tr>'; document.getElementById("heartTransfersMoreWrap").innerHTML = ""; return; }
+      tb.innerHTML = transfers.slice(0, visibleCounts.heartTransfers).map(t => `<tr><td>${formatKurdishDate(t.timestamp)}</td><td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td><td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td><td><strong>${t.hearts || 0} ❤️</strong></td></tr>`).join("");
       renderLoadMoreButton("heartTransfersMoreWrap", "heartTransfers", transfers.length);
     }
-
     async function approveHeartReq(reqId) {
       const req = await DB.get(`heartRequests/${reqId}`);
       if (!req || req.status !== "چاوەڕوانە") return;
-
       const targetPhone = req.targetUserPhone || req.userPhone;
       const heartsToAdd = parseInt(req.hearts, 10) || 1;
       const user = await DB.get(`users/${targetPhone}`);
-      if (!user) return showToast("بەکارهێنەری مەبەست نەدۆزرایەوە!");
-
-      if ((user.hearts || 0) >= APP_CONFIG.MAX_HEARTS) {
-        return showToast("ئەم بەکارهێنەرە پێشتر گەیشتووەتە سنووری ١٠ دڵ ❤️ و ناتوانێت زیاتری هەبێت!");
-      }
-      const newHearts = Math.min(APP_CONFIG.MAX_HEARTS, (user.hearts || 0) + heartsToAdd);
-      await DB.update(`users/${targetPhone}`, { hearts: newHearts });
+      if (!user) return showToast("بەکارهێنەر نەدۆزرایەوە!");
+      const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+      await DB.update(`users/${targetPhone}`, { hearts: Math.min(maxHearts, (user.hearts || 0) + heartsToAdd) });
       await DB.update(`heartRequests/${reqId}`, { status: "پەسەندکرا" });
-      await DB.addLog("heart_approve", `${heartsToAdd} دڵی سوور زیادکرا بۆ ${user.name} (${user.id})`, user.id, user.name);
-      showToast(`${heartsToAdd} دڵ زیادکرا بۆ ${user.name}!`, "success");
-      refreshAllAdminData();
+      showToast(`${heartsToAdd} دڵ زیادکرا بۆ ${user.name}!`, "success"); refreshAllAdminData();
     }
-
-    async function rejectHeartReq(reqId) {
-      await DB.update(`heartRequests/${reqId}`, { status: "ڕەتکرایەوە" });
-      showToast("داواکارییەکە ڕەتکرایەوە.", "info");
-      refreshAllAdminData();
-    }
+    async function rejectHeartReq(reqId) { await DB.update(`heartRequests/${reqId}`, { status: "ڕەتکرایەوە" }); showToast("ڕەتکرایەوە.", "info"); refreshAllAdminData(); }
 
     function compressBarcodeImage(file, maxWidth = 420) {
       return new Promise((resolve) => {
         const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, maxWidth / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.7));
-          };
-          img.src = e.target.result;
-        };
+        reader.onload = (e) => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); const sc = Math.min(1, maxWidth / img.width); c.width = img.width * sc; c.height = img.height * sc; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); resolve(c.toDataURL("image/jpeg", 0.7)); }; img.src = e.target.result; };
         reader.readAsDataURL(file);
       });
     }
-
     async function addPaymentMethod() {
-      const name = document.getElementById("pmName").value.trim();
-      const accountName = document.getElementById("pmAccountName").value.trim();
-      const number = document.getElementById("pmNumber").value.trim();
-      const note = document.getElementById("pmNote").value.trim();
-      const fileInput = document.getElementById("pmBarcodeFile");
-
-      if (!name) return showToast("تکایە ناوی بانک یان جزدانەکە بنووسە.");
-      if (!number && (!fileInput.files || !fileInput.files[0])) {
-        return showToast("تکایە ژمارە هەژمار بنووسە یان وێنەی بارکۆد باربکە.");
-      }
-
-      const btn = document.getElementById("btnAddPaymentMethod");
-      btn.disabled = true;
-      btn.textContent = "⏳ زیادکردن...";
-
-      try {
-        let barcodeImage = "";
-        if (fileInput.files && fileInput.files[0]) {
-          barcodeImage = await compressBarcodeImage(fileInput.files[0]);
-        }
-        const id = "pm_" + Date.now();
-        await DB.set(`paymentMethods/${id}`, {
-          id, name, accountName, number, note, barcodeImage,
-          active: true, timestamp: Date.now()
-        });
-
-        document.getElementById("pmName").value = "";
-        document.getElementById("pmAccountName").value = "";
-        document.getElementById("pmNumber").value = "";
-        document.getElementById("pmNote").value = "";
-        fileInput.value = "";
-
-        showToast("بانک / جزدان بە سەرکەوتوویی زیادکرا!", "success");
-        await renderPaymentMethodsAdmin();
-      } catch (e) {
-        showToast("هەڵە لە زیادکردنی بانک / جزدان.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "➕ زیادکردنی بانک / جزدان";
-      }
+      const name = document.getElementById("pmName").value.trim(), number = document.getElementById("pmNumber").value.trim(), fileInput = document.getElementById("pmBarcodeFile");
+      if (!name || (!number && (!fileInput.files || !fileInput.files[0]))) return showToast("تکایە ناو و ژمارە/بارکۆد بنووسە.");
+      let barcodeImage = (fileInput.files && fileInput.files[0]) ? await compressBarcodeImage(fileInput.files[0]) : "";
+      const id = "pm_" + Date.now();
+      await DB.set(`paymentMethods/${id}`, { id, name, accountName: document.getElementById("pmAccountName").value.trim(), number, note: document.getElementById("pmNote").value.trim(), barcodeImage, active: true, timestamp: Date.now() });
+      document.getElementById("pmName").value = ""; document.getElementById("pmNumber").value = ""; document.getElementById("pmAccountName").value = ""; document.getElementById("pmNote").value = ""; fileInput.value = "";
+      showToast("زیادکرا!", "success"); renderPaymentMethodsAdmin();
     }
-
     async function renderPaymentMethodsAdmin() {
       const tb = document.getElementById("paymentMethodsTable");
-      const methods = (await DB.get("paymentMethods")) || {};
-      const list = Object.values(methods).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-      if (list.length === 0) {
-        tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ بانک یان جزدانێک زیاد نەکراوە.</td></tr>';
-        return;
-      }
-
-      tb.innerHTML = list.map(pm => `
-        <tr>
-          <td><strong>${escapeHtml(pm.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(pm.accountName || "")}</small></td>
-          <td><code>${escapeHtml(pm.number || "-")}</code></td>
-          <td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" data-caption="${escapeHtml(pm.name)}" onclick="openImageModal(this.src, this.getAttribute('data-caption'))" />` : "-"}</td>
-          <td>${escapeHtml(pm.note || "-")}</td>
-          <td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td>
-        </tr>
-      `).join("");
+      const list = Object.values((await DB.get("paymentMethods")) || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (list.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ جزدانێک نییە.</td></tr>'; return; }
+      tb.innerHTML = list.map(pm => `<tr><td><strong>${escapeHtml(pm.name)}</strong></td><td><code>${escapeHtml(pm.number || "-")}</code></td><td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${escapeHtml(pm.name)}')" />` : "-"}</td><td>${escapeHtml(pm.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td></tr>`).join("");
     }
-
-    async function deletePaymentMethod(id) {
-      await DB.remove(`paymentMethods/${id}`);
-      showToast("سڕایەوە.", "info");
-      await renderPaymentMethodsAdmin();
-    }
+    async function deletePaymentMethod(id) { await DB.remove(`paymentMethods/${id}`); showToast("سڕایەوە.", "info"); renderPaymentMethodsAdmin(); }
 
     function renderComplaints(complaints) {
       const tb = document.getElementById("complaintsTable");
-      if (complaints.length === 0) {
-        tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ سکاڵا و داواکارییەک نەنێردراوە</td></tr>';
-        document.getElementById("complaintsMoreWrap").innerHTML = "";
-        return;
-      }
-      tb.innerHTML = complaints.slice(0, visibleCounts.complaints).map(c => {
-        const isDone = c.status === "بینراوە";
-        return `
-          <tr>
-            <td>${formatKurdishDate(c.timestamp)}</td>
-            <td>${escapeHtml(c.userName)}<br><code>${escapeHtml(c.userId)}</code></td>
-            <td><code>${escapeHtml(c.userPhone)}</code></td>
-            <td><strong>${escapeHtml(c.contactMethod || "واتسئاپ")}</strong></td>
-            <td style="max-width:260px; white-space:normal; line-height:1.5;">${escapeHtml(c.message)}</td>
-            <td><span class="badge ${isDone ? "badge-open" : "badge-pending"}">${escapeHtml(c.status || "نوێ")}</span></td>
-            <td>
-              ${!isDone ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${escapeHtml(c.id)}')">بینراوە</button>` : "-"}
-            </td>
-          </tr>
-        `;
-      }).join("");
+      if (complaints.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ سکاڵایەک نییە</td></tr>'; document.getElementById("complaintsMoreWrap").innerHTML = ""; return; }
+      tb.innerHTML = complaints.slice(0, visibleCounts.complaints).map(c => `<tr><td>${formatKurdishDate(c.timestamp)}</td><td>${escapeHtml(c.userName)}</td><td><code>${escapeHtml(c.userPhone)}</code></td><td>${escapeHtml(c.contactMethod || "-")}</td><td style="max-width:260px;">${escapeHtml(c.message)}</td><td><span class="badge ${c.status === "بینراوە" ? "badge-open" : "badge-pending"}">${escapeHtml(c.status || "نوێ")}</span></td><td>${c.status !== "بینراوە" ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${escapeHtml(c.id)}')">بینراوە</button>` : "-"}</td></tr>`).join("");
       renderLoadMoreButton("complaintsMoreWrap", "complaints", complaints.length);
     }
-
-    async function markComplaintSeen(id) {
-      await DB.update(`complaints/${id}`, { status: "بینراوە" });
-      showToast("وەک بینراوە دیاری کرا.", "success");
-      refreshAllAdminData();
-    }
+    async function markComplaintSeen(id) { await DB.update(`complaints/${id}`, { status: "بینراوە" }); showToast("بینراوە.", "success"); refreshAllAdminData(); }
 
     function renderUsers(users) {
       const tb = document.getElementById("usersTable");
-      if (users.length === 0) {
-        tb.innerHTML = '<tr><td colspan="6" class="empty">هیچ بەکارهێنەرێک نییە</td></tr>';
-        document.getElementById("usersMoreWrap").innerHTML = "";
-        return;
-      }
-      tb.innerHTML = users.slice(0, visibleCounts.users).map(u => {
-        const plats = Array.isArray(u.platforms) ? u.platforms.join("، ") : "-";
-        const topics = Array.isArray(u.topics) ? u.topics.join("، ") : "-";
-        const fcmBadge = hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : "";
-        const extraInfo = `${escapeHtml(u.city || "-")} | ${escapeHtml(u.education || "-")} | ${escapeHtml(u.birthYear || "-")}<br><small style="color:var(--muted);">پلاتفۆرم: ${escapeHtml(plats)} | بابەت: ${escapeHtml(topics)} | سەر هێڵ: ${escapeHtml(u.onlineHours || "-")}</small>`;
-        return `
-          <tr>
-            <td><code>${escapeHtml(u.id)}</code></td>
-            <td><strong>${escapeHtml(u.name)}</strong> ${fcmBadge}${u.email ? `<br><small style="color:var(--accent);">${escapeHtml(u.email)}</small>` : ""}</td>
-            <td><code>${escapeHtml(u.phone)}</code></td>
-            <td style="max-width:260px; white-space:normal; line-height:1.45;">${extraInfo}</td>
-            <td><strong>${Math.min(APP_CONFIG.MAX_HEARTS, u.hearts || 0)} ❤️</strong></td>
-            <td>
-              <button class="btn btn-success btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', 1)">+1 ❤️</button>
-              <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', -1)">-1 ❤️</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
+      if (users.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ بەکارهێنەرێک نییە</td></tr>'; document.getElementById("usersMoreWrap").innerHTML = ""; return; }
+      const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+      tb.innerHTML = users.slice(0, visibleCounts.users).map(u => `<tr><td><code>${escapeHtml(u.id)}</code></td><td><strong>${escapeHtml(u.name)}</strong> ${hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : ""}</td><td><code>${escapeHtml(u.phone)}</code></td><td>${escapeHtml(u.city || "-")} | ${escapeHtml(u.birthYear || "-")}</td><td><strong>${parseInt(u.balance || 0, 10).toLocaleString()}</strong> دينار</td><td><strong>${Math.min(maxHearts, u.hearts || 0)} ❤️</strong></td><td><button class="btn btn-success btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', 1)">+1 ❤️</button> <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', -1)">-1 ❤️</button></td></tr>`).join("");
       renderLoadMoreButton("usersMoreWrap", "users", users.length);
     }
-
     async function adjustUserHearts(phone, delta) {
       const u = await DB.get(`users/${phone}`);
       if (!u) return;
-      if (delta > 0 && (u.hearts || 0) >= APP_CONFIG.MAX_HEARTS) {
-        return showToast("سنووری زۆرترین دڵ بۆ هەر کەسێک ١٠ دڵ ❤️ـە!");
-      }
-      const nextHearts = Math.max(0, Math.min(APP_CONFIG.MAX_HEARTS, (u.hearts || 0) + delta));
-      await DB.update(`users/${phone}`, { hearts: nextHearts });
+      const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+      await DB.update(`users/${phone}`, { hearts: Math.max(0, Math.min(maxHearts, (u.hearts || 0) + delta)) });
       refreshAllAdminData();
     }
-
-    function openImageModal(src, caption) {
-      document.getElementById("modalImgPreview").src = src;
-      document.getElementById("modalImgCaption").textContent = caption;
-      document.getElementById("imageModal").classList.remove("hidden");
-    }
-    function closeImageModal() {
-      document.getElementById("imageModal").classList.add("hidden");
-    }
+    function openImageModal(src, caption) { document.getElementById("modalImgPreview").src = src; document.getElementById("modalImgCaption").textContent = caption; document.getElementById("imageModal").classList.remove("hidden"); }
+    function closeImageModal() { document.getElementById("imageModal").classList.add("hidden"); }
   </script>
 </body>
 </html>
