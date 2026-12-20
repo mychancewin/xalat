@@ -634,7 +634,7 @@
         if (tabEl) tabEl.classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
       });
       if (tabName === "payments") renderPaymentMethodsAdmin();
-      if (tabName === "levels") updateLevel3SessionBox();
+      if (tabName === "levels") { renderLevelsQuickControl(); loadLevelEditor(); updateLevel3SessionBox(); }
     }
 
     function renderLoadMoreButton(wrapId, key, totalItems) {
