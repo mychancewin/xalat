@@ -547,6 +547,10 @@
           </div>
 
           <div id="mobileMethodSection" class="hidden">
+            <!-- شوێنی دەرکەوتنی ژمارە مۆبایلەکان بۆ ناردنی باڵانس -->
+            <div id="adminMobileNumbersContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+              <div class="empty-state">بارکردنی ژمارە مۆبایلەکان...</div>
+            </div>
             <div class="form-group"><label>ئەو ژمارەیەی کە باڵانسی پێ دەنێریت *</label><input type="tel" id="heartBuySenderPhone" maxlength="11" placeholder="07xxxxxxxxx" oninput="formatPhoneInput(this)" dir="ltr" style="text-align:left;" /></div>
           </div>
 
@@ -1045,7 +1049,7 @@
       document.getElementById(tab + "View")?.classList.remove("hidden");
       mainTabs?.classList.toggle("hidden", !(tab === "levels" || tab === "surveys"));
       if (tab === "profile") renderProfile();
-      if (tab === "wallet") { resetBuyFormState(); await renderPaymentMethods(); updateHeartTransferUI(); updateBalanceAndReferralUI(); }
+      if (tab === "wallet") { resetBuyFormState(); await renderPaymentMethods(); await renderAdminMobileNumbers(); updateHeartTransferUI(); updateBalanceAndReferralUI(); }
       if (tab === "levels") renderLevels();
     }
 
@@ -1089,6 +1093,25 @@
       const list = Object.values((await DB.get("paymentMethods")) || {}).filter(m => m.active !== false);
       if (!list.length) { c.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">هیچ جزدانێک نییە.</div>'; return; }
       c.innerHTML = list.map(pm => `<div class="payment-card" onclick="selectedWalletId='${pm.id}'; selectedWalletName='${pm.name}';"><strong>${pm.name}</strong>${pm.barcodeImage?`<img src="${pm.barcodeImage}" class="payment-qr-img" />`:""}</div>`).join("");
+    }
+    async function renderAdminMobileNumbers() {
+      const c = document.getElementById("adminMobileNumbersContainer");
+      if (!c) return;
+      const list = Object.values((await DB.get("mobileNumbers")) || {}).filter(m => m.active !== false);
+      if (!list.length) {
+        c.innerHTML = '<div class="empty-state">هیچ ژمارە مۆبایلێک بۆ ناردنی باڵانس دیاری نەکراوە.</div>';
+        return;
+      }
+      c.innerHTML = list.map(m => `
+        <div style="background:rgba(18,9,36,0.75); border:1px solid rgba(251,191,36,0.35); border-radius:14px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <strong style="color:var(--gold); font-size:0.86rem; display:block;">${m.operator || 'باڵانس'}</strong>
+            <span dir="ltr" style="font-family:monospace; font-size:0.95rem; color:#fff;">${m.phone}</span>
+            ${m.note ? `<small style="display:block; color:var(--muted); font-size:0.74rem; margin-top:2px;">${m.note}</small>` : ''}
+          </div>
+          <button type="button" class="btn btn-warning btn-sm" onclick="navigator.clipboard?.writeText('${m.phone}'); showToast('ژمارە کۆپی کرا: ${m.phone}', 'success');">📋 کۆپی</button>
+        </div>
+      `).join("");
     }
     async function submitHeartPurchaseRequest() {
       if (!selectedHeartPkg) return showToast("پاکێجێک هەڵبژێرە.");
@@ -1144,7 +1167,8 @@
         const stInfo = getLevelStatusInfo(lv);
         const hasQs = Array.isArray(lv.questions) && lv.questions.length > 0;
         const lockedOut = isSessionLockedOut(k, lv.startTime);
-        const needsLink = Boolean(lv.requiredLink) && !hasClickedLevelLink(k, lv);
+        const cleanReqLink = String(lv.requiredLink || "").trim();
+        const needsLink = cleanReqLink.length > 0 && /^https?:\/\//i.test(cleanReqLink) && !hasClickedLevelLink(k, lv);
         const isLevel3Won = (k === "level3") && hasUserWonLevel3InSession(lv, currentUserKey);
         const isLevel3Full = (k === "level3") && getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION;
 
@@ -1183,11 +1207,12 @@
 
     function openLevelRequiredLink(k) {
       const lv = levelsCache[k] || DEFAULT_LEVELS[k];
-      if (!lv || !lv.requiredLink) return;
+      const cleanUrl = String((lv && lv.requiredLink) || "").trim();
+      if (!lv || !cleanUrl || !/^https?:\/\//i.test(cleanUrl)) return;
       openForcedLinkModal({
         isLevelLink: true, levelKey: k, startTime: lv.startTime || "open",
-        title: `مەرجی بەشداریکردن: ${lv.title}`, url: lv.requiredLink,
-        platform: lv.requiredLinkPlatform || detectPlatform(lv.requiredLink)
+        title: `مەرجی بەشداریکردن: ${lv.title}`, url: cleanUrl,
+        platform: lv.requiredLinkPlatform || detectPlatform(cleanUrl)
       });
     }
 

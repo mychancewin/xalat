@@ -455,6 +455,35 @@
           <h3>💳 لیستی بانک و جزدانە چالاکەکان</h3>
           <div class="table-wrap"><table><thead><tr><th>ناو</th><th>ژمارە / هەژمار</th><th>بارکۆد</th><th>تێبینی</th><th>کردار</th></tr></thead><tbody id="paymentMethodsTable"></tbody></table></div>
         </div>
+
+        <div class="card">
+          <h3>📱 زیادکردنی ژمارە مۆبایل بۆ ناردنی باڵانس (کۆڕەک، ئاسیاسێڵ، زەین)</h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>ناوی هێڵ (Operator) *</label>
+              <select id="mobOperator">
+                <option value="کۆڕەک (Korek)">کۆڕەک (Korek)</option>
+                <option value="ئاسیاسێڵ (Asiacell)">ئاسیاسێڵ (Asiacell)</option>
+                <option value="زەین (Zain)">زەین (Zain)</option>
+                <option value="هێڵی تر">هێڵی تر</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>ژمارە مۆبایل *</label>
+              <input type="tel" id="mobPhone" maxlength="11" placeholder="0750xxxxxxx" dir="ltr" style="text-align:left;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>تێبینی کورت (ئارەزوومەندانە)</label>
+            <input type="text" id="mobNote" placeholder="بۆ نموونە: تەنیا باڵانس وەردەگیرێت" />
+          </div>
+          <button class="btn btn-success" onclick="addMobileNumber()">➕ زیادکردنی ژمارە مۆبایل</button>
+        </div>
+
+        <div class="card">
+          <h3>📲 لیستی ژمارە مۆبایلە چالاکەکان بۆ باڵانس</h3>
+          <div class="table-wrap"><table><thead><tr><th>هێڵ</th><th>ژمارە مۆبایل</th><th>تێبینی</th><th>کردار</th></tr></thead><tbody id="mobileNumbersTable"></tbody></table></div>
+        </div>
       </div>
 
       <div id="tabComplaints" class="hidden">
@@ -633,7 +662,7 @@
         if (navEl) navEl.classList.toggle("active", t.toLowerCase() === tabName.toLowerCase());
         if (tabEl) tabEl.classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
       });
-      if (tabName === "payments") renderPaymentMethodsAdmin();
+      if (tabName === "payments") { renderPaymentMethodsAdmin(); renderMobileNumbersAdmin(); }
       if (tabName === "levels") { renderLevelsQuickControl(); loadLevelEditor(); updateLevel3SessionBox(); }
     }
 
@@ -956,6 +985,27 @@
       tb.innerHTML = list.map(pm => `<tr><td><strong>${escapeHtml(pm.name)}</strong></td><td><code>${escapeHtml(pm.number || "-")}</code></td><td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${escapeHtml(pm.name)}')" />` : "-"}</td><td>${escapeHtml(pm.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td></tr>`).join("");
     }
     async function deletePaymentMethod(id) { await DB.remove(`paymentMethods/${id}`); showToast("سڕایەوە.", "info"); renderPaymentMethodsAdmin(); }
+
+    async function addMobileNumber() {
+      const operator = document.getElementById("mobOperator").value.trim();
+      const phone = document.getElementById("mobPhone").value.trim();
+      const note = document.getElementById("mobNote").value.trim();
+      if (!operator || !phone || !/^07\d{9}$/.test(phone)) return showToast("تکایە ژمارە مۆبایلێکی دروستی ١١ ڕەقەمی بنووسە.");
+      const id = "mob_" + Date.now();
+      await DB.set(`mobileNumbers/${id}`, { id, operator, phone, note, active: true, timestamp: Date.now() });
+      document.getElementById("mobPhone").value = "";
+      document.getElementById("mobNote").value = "";
+      showToast("ژمارە مۆبایل زیادکرا!", "success");
+      renderMobileNumbersAdmin();
+    }
+    async function renderMobileNumbersAdmin() {
+      const tb = document.getElementById("mobileNumbersTable");
+      if (!tb) return;
+      const list = Object.values((await DB.get("mobileNumbers")) || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (list.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ژمارە مۆبایلێک نییە.</td></tr>'; return; }
+      tb.innerHTML = list.map(m => `<tr><td><strong>${escapeHtml(m.operator || "-")}</strong></td><td><code dir="ltr">${escapeHtml(m.phone || "-")}</code></td><td>${escapeHtml(m.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deleteMobileNumber('${escapeHtml(m.id)}')">سڕینەوە</button></td></tr>`).join("");
+    }
+    async function deleteMobileNumber(id) { await DB.remove(`mobileNumbers/${id}`); showToast("سڕایەوە.", "info"); renderMobileNumbersAdmin(); }
 
     function renderComplaints(complaints) {
       const tb = document.getElementById("complaintsTable");
