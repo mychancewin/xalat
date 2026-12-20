@@ -1006,32 +1006,345 @@
       selectedHeartPkg = null; resetBuyFormState(); showToast("داواکارییەکەت نێردرا!", "success");
     }
 
+    let activeLevelKey = null;
+
+    function getLevelStatusInfo(lv) {
+      if (!lv) return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو" };
+      if (lv.status === "closed") return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو" };
+      if (lv.status === "scheduled" && lv.startTime) {
+        const startTs = new Date(lv.startTime).getTime();
+        if (!isNaN(startTs) && Date.now() < startTs) {
+          const diffSec = Math.max(0, Math.floor((startTs - Date.now()) / 1000));
+          const hrs = Math.floor(diffSec / 3600);
+          const mins = Math.floor((diffSec % 3600) / 60);
+          const secs = diffSec % 60;
+          return {
+            state: "scheduled",
+            label: `دەکرێتەوە پاش: ${hrs} کاتژمێر و ${mins} خولەک و ${secs} چرکە`,
+            badge: "⏳ بەکات"
+          };
+        }
+      }
+      return { state: "open", label: "کراوەیە", badge: "🟢 کراوە" };
+    }
+
     function renderLevels() {
-      const c = document.getElementById("levelsView"); c.innerHTML = "";
-      ["level1","level2","level3"].forEach(k => {
+      const c = document.getElementById("levelsView");
+      if (!c) return;
+      c.innerHTML = "";
+      let count = 0;
+
+      ["level1", "level2", "level3"].forEach(k => {
         const lv = levelsCache[k] || DEFAULT_LEVELS[k];
-        if (!lv || lv.status === "closed" || !lv.questions?.length) return;
-        const div = document.createElement("div"); div.className = "level-card";
-        div.innerHTML = `<div class="level-top"><div><h4>🟢 ${lv.title}</h4><div class="prize-tag">${lv.prize}</div><p style="font-size:0.82rem; color:var(--muted);">${lv.desc}</p></div><button class="btn btn-success btn-sm" onclick="${k==='level3'?'startLevel3Quiz()':`enterLevelPreQuiz('${k}')`}">🎮 بەشداری</button></div>`;
+        if (!lv) return;
+        count++;
+        const stInfo = getLevelStatusInfo(lv);
+        const hasQs = Array.isArray(lv.questions) && lv.questions.length > 0;
+        const lockedOut = isSessionLockedOut(k, lv.startTime);
+        const needsLink = Boolean(lv.requiredLink) && !hasClickedLevelLink(k, lv);
+        const isLevel3Won = (k === "level3") && hasUserWonLevel3InSession(lv, currentUserKey);
+        const isLevel3Full = (k === "level3") && getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION;
+
+        let actionHtml = "";
+        if (stInfo.state === "closed") {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکراوە</button>`;
+        } else if (stInfo.state === "scheduled") {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوان بە</button>`;
+        } else if (!hasQs) {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>بێ پرسیارە</button>`;
+        } else if (lockedOut) {
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 بەشداریت کردووە</button>`;
+        } else if (k === "level3" && isLevel3Won) {
+          actionHtml = `<button class="btn btn-success btn-sm" disabled>✅ دڵت بردەوە</button>`;
+        } else if (k === "level3" && isLevel3Full) {
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 ١٠ دڵ تەواو بوو</button>`;
+        } else if (needsLink) {
+          actionHtml = `<button class="btn btn-warning btn-sm" onclick="openLevelRequiredLink('${k}')">🔗 کردنەوەی لینک</button>`;
+        } else {
+          actionHtml = `<button class="btn btn-success btn-sm" onclick="${k === 'level3' ? 'startLevel3Quiz()' : `enterLevelPreQuiz('${k}')`}">🎮 بەشداری</button>`;
+        }
+
+        const extraInfo = stInfo.state === "scheduled"
+          ? `<div class="countdown-box">${stInfo.label}</div>`
+          : (needsLink && stInfo.state === "open"
+              ? `<div class="link-task-box">⚠️ سەرەتا دەبێت لینکی مەرجی ئەم ئاستە بکەیتەوە.</div>`
+              : "");
+
+        const div = document.createElement("div");
+        div.className = "level-card";
+        div.innerHTML = `
+          <div class="level-top">
+            <div>
+              <h4>${stInfo.badge} ${lv.title || k} <span class="level-time-badge">${(lv.questions || []).length} پرسیار</span></h4>
+              <div class="prize-tag">${lv.prize || "خەڵات"}</div>
+              <p style="font-size:0.82rem; color:var(--muted);">${lv.desc || ""}</p>
+            </div>
+            ${actionHtml}
+          </div>
+          ${extraInfo}
+        `;
         c.appendChild(div);
       });
-      if (!c.innerHTML) c.innerHTML = '<div class="empty-state">هیچ یارییەکی چالاک نییە.</div>';
+
+      if (!count) c.innerHTML = '<div class="empty-state">هیچ یارییەکی چالاک نییە.</div>';
     }
-    function startLevel3Quiz() { activeLevel = levelsCache.level3 || DEFAULT_LEVELS.level3; quizQuestionsQueue = [...(activeLevel.questions || [])]; currentQuestionIndex = 0; correctAnswersCount = 0; showScreen("quizScreen"); renderQuestion(); }
-    function enterLevelPreQuiz(k) { activeLevel = levelsCache[k] || DEFAULT_LEVELS[k]; quizQuestionsQueue = [...(activeLevel.questions || [])]; currentQuestionIndex = 0; correctAnswersCount = 0; showScreen("quizScreen"); renderQuestion(); }
-    function abortQuiz() { if (questionTimer) clearInterval(questionTimer); goToHome(); }
+
+    function openLevelRequiredLink(k) {
+      const lv = levelsCache[k] || DEFAULT_LEVELS[k];
+      if (!lv || !lv.requiredLink) return;
+      openForcedLinkModal({
+        isLevelLink: true,
+        levelKey: k,
+        startTime: lv.startTime || "open",
+        title: `مەرجی بەشداریکردن: ${lv.title}`,
+        url: lv.requiredLink,
+        platform: lv.requiredLinkPlatform || detectPlatform(lv.requiredLink)
+      });
+    }
+
+    function startLevel3Quiz() {
+      const lv = levelsCache.level3 || DEFAULT_LEVELS.level3;
+      const stInfo = getLevelStatusInfo(lv);
+      if (stInfo.state !== "open") return showToast("ئەم ئاستە لە ئێستادا داخراوە!");
+      if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لە ئاستی سێیەمدا نییە.");
+      if (hasUserWonLevel3InSession(lv, currentUserKey)) return showToast("تۆ پێشتر لەم خولەدا دڵی سوورت بردووەتەوە!", "info");
+      if (getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION) return showToast("خەڵاتی ١٠ دڵی ئەم خولە تەواو بووە.");
+      activeLevelKey = "level3";
+      activeLevel = lv;
+      quizQuestionsQueue = shuffleArray([...(lv.questions || [])]);
+      currentQuestionIndex = 0;
+      correctAnswersCount = 0;
+      heartsUsedInQuiz = 0;
+      showScreen("quizScreen");
+      renderQuestion();
+    }
+
+    function enterLevelPreQuiz(k) {
+      const lv = levelsCache[k] || DEFAULT_LEVELS[k];
+      const stInfo = getLevelStatusInfo(lv);
+      if (stInfo.state !== "open") return showToast("ئەم ئاستە لە ئێستادا داخراوە!");
+      if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لەم ئاستەدا نییە.");
+      if (isSessionLockedOut(k, lv.startTime)) return showToast("تۆ پێشتر لەم خولەدا بەشداریت کردووە.");
+      activeLevelKey = k;
+      activeLevel = lv;
+      quizQuestionsQueue = shuffleArray([...(lv.questions || [])]);
+      currentQuestionIndex = 0;
+      correctAnswersCount = 0;
+      heartsUsedInQuiz = 0;
+      showScreen("quizScreen");
+      renderQuestion();
+    }
+
+    function abortQuiz() {
+      if (questionTimer) clearInterval(questionTimer);
+      if (preQuizTimer) clearInterval(preQuizTimer);
+      inPreQuizLock = false;
+      isEvaluatingQuestion = false;
+      goToHome();
+    }
+
     function renderQuestion() {
       if (questionTimer) clearInterval(questionTimer);
-      if (currentQuestionIndex >= quizQuestionsQueue.length) { showScreen("resultScreen"); return; }
+      isEvaluatingQuestion = false;
+      selectedOptionIndex = null;
+
+      if (!activeLevel || currentQuestionIndex >= quizQuestionsQueue.length) {
+        showQuizSuccessResult();
+        return;
+      }
+
       const q = quizQuestionsQueue[currentQuestionIndex];
-      totalQuestionTime = q.time || 10; timeLeft = totalQuestionTime; selectedOptionIndex = null;
+      totalQuestionTime = Math.max(5, parseInt(q.time, 10) || 10);
+      timeLeft = totalQuestionTime;
+
+      const titleEl = document.getElementById("quizLevelTitle");
+      if (titleEl) titleEl.textContent = activeLevel.title || "یاری";
+      const progEl = document.getElementById("quizProgress");
+      if (progEl) {
+        progEl.textContent = activeLevelKey === "level3"
+          ? `پرسیاری ${currentQuestionIndex + 1} | دروست: ${correctAnswersCount}/${LEVEL3_TARGET_CORRECT}`
+          : `پرسیاری ${currentQuestionIndex + 1} لە ${quizQuestionsQueue.length}`;
+      }
+
+      const bar = document.getElementById("timerBar");
+      if (bar) {
+        bar.classList.remove("locked");
+        bar.style.width = "100%";
+      }
+      const secEl = document.getElementById("timerSeconds");
+      if (secEl) secEl.textContent = `⏱️ ${timeLeft} چرکە`;
+      const badge = document.getElementById("lockBadge");
+      if (badge) {
+        badge.className = "lock-pill lock-open";
+        badge.textContent = "وەڵام هەڵبژێرە";
+      }
+
       document.getElementById("questionText").textContent = q.q;
-      document.getElementById("optionsList").innerHTML = q.options.map((o, i) => `<button class="option-btn" onclick="selectOption(${i}, this)">${o}</button>`).join("");
-      questionTimer = setInterval(() => { timeLeft--; document.getElementById("timerSeconds").textContent = `⏱️ ${timeLeft} چرکە`; document.getElementById("timerBar").style.width = Math.max(0, (timeLeft / totalQuestionTime) * 100) + "%"; if (timeLeft <= 0) { clearInterval(questionTimer); evaluateQuestion(); } }, 1000);
+      document.getElementById("optionsList").innerHTML = (q.options || []).map((o, i) =>
+        `<button type="button" class="option-btn" onclick="selectOption(${i}, this)">${o}</button>`
+      ).join("");
+
+      questionTimer = setInterval(() => {
+        timeLeft--;
+        if (secEl) secEl.textContent = `⏱️ ${Math.max(0, timeLeft)} چرکە`;
+        if (bar) bar.style.width = Math.max(0, (timeLeft / totalQuestionTime) * 100) + "%";
+        if (timeLeft <= 0) {
+          clearInterval(questionTimer);
+          evaluateQuestion();
+        }
+      }, 1000);
     }
-    function selectOption(i, el) { selectedOptionIndex = i; document.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected")); el.classList.add("selected"); }
-    function evaluateQuestion() { currentQuestionIndex++; renderQuestion(); }
-    function useHeartToContinue() { currentQuestionIndex++; showScreen("quizScreen"); renderQuestion(); }
+
+    function selectOption(i, el) {
+      if (isEvaluatingQuestion || timeLeft <= 0) return;
+      selectedOptionIndex = i;
+      document.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
+      if (el) el.classList.add("selected");
+      const badge = document.getElementById("lockBadge");
+      if (badge) {
+        badge.className = "lock-pill lock-closed";
+        badge.textContent = "وەڵام دیاریکرا — پشکنین...";
+      }
+      // پشکنینی ڕاستەوخۆ بە هەڵبژاردنی وەڵام بۆ ئەوەی چاوەڕێی هەموو کاتەکە نەکات
+      if (questionTimer) clearInterval(questionTimer);
+      setTimeout(() => evaluateQuestion(), 450);
+    }
+
+    function evaluateQuestion() {
+      if (isEvaluatingQuestion) return;
+      isEvaluatingQuestion = true;
+      if (questionTimer) clearInterval(questionTimer);
+
+      const q = quizQuestionsQueue[currentQuestionIndex];
+      if (!q) {
+        showQuizSuccessResult();
+        return;
+      }
+
+      const btns = document.querySelectorAll("#optionsList .option-btn");
+      btns.forEach(b => b.disabled = true);
+
+      const correctIdx = parseInt(q.correct, 10);
+      const isCorrect = selectedOptionIndex === correctIdx;
+
+      if (btns[correctIdx]) btns[correctIdx].classList.add("correct");
+      if (selectedOptionIndex !== null && selectedOptionIndex !== correctIdx && btns[selectedOptionIndex]) {
+        btns[selectedOptionIndex].classList.add("wrong");
+      }
+
+      const bar = document.getElementById("timerBar");
+      if (bar) bar.classList.add("locked");
+
+      setTimeout(() => {
+        if (isCorrect) {
+          correctAnswersCount++;
+          // ئەگەر ئاستی سێیەم بێت و گەیشتە ٥ وەڵامی دروست
+          if (activeLevelKey === "level3" && correctAnswersCount >= LEVEL3_TARGET_CORRECT) {
+            awardLevel3Heart();
+            return;
+          }
+          currentQuestionIndex++;
+          if (currentQuestionIndex >= quizQuestionsQueue.length) {
+            showQuizSuccessResult();
+          } else {
+            renderQuestion();
+          }
+        } else {
+          // لە کاتی هەڵەبوون یان تەواوبوونی کات، یارییەکە دەوەستێت و ئەنجام نیشان دەدات
+          showQuizMistakeResult(q, selectedOptionIndex === null);
+        }
+      }, 900);
+    }
+
+    function showQuizMistakeResult(q, isTimeout = false) {
+      const correctText = (q.options && q.options[q.correct]) ? q.options[q.correct] : "-";
+      const userChoiceText = isTimeout
+        ? "کاتەکە تەواو بوو (هیچ وەڵامێکت هەڵنەبژارد)"
+        : ((q.options && q.options[selectedOptionIndex]) ? q.options[selectedOptionIndex] : "-");
+
+      document.getElementById("resultIcon").textContent = isTimeout ? "⏰" : "❌";
+      document.getElementById("resultTitle").textContent = isTimeout ? "کاتەکە تەواو بوو!" : "وەڵامەکەت هەڵە بوو!";
+      document.getElementById("resultSubtitle").textContent = `ژمارەی وەڵامە دروستەکانت: ${correctAnswersCount}`;
+
+      const details = document.getElementById("mistakeDetails");
+      details.classList.remove("hidden");
+      details.innerHTML = `
+        <div><strong>پرسیار:</strong> ${q.q}</div>
+        <div class="text-danger" style="margin-top:6px;"><strong>وەڵامەکەت:</strong> ${userChoiceText}</div>
+        <div class="text-success" style="margin-top:4px;"><strong>وەڵامی دروست:</strong> ${correctText}</div>
+      `;
+
+      const rescueBox = document.getElementById("heartRescueBox");
+      if (rescueBox) {
+        const canUseHeart = (currentUser && (currentUser.hearts || 0) > 0) && (currentQuestionIndex + 1 < quizQuestionsQueue.length);
+        rescueBox.classList.toggle("hidden", !canUseHeart);
+      }
+
+      if (activeLevelKey && activeLevelKey !== "level3" && activeLevel && activeLevel.startTime) {
+        markSessionLockedOut(activeLevelKey, activeLevel.startTime);
+      }
+      showScreen("resultScreen");
+    }
+
+    async function awardLevel3Heart() {
+      const lv = await DB.get("levels/level3") || activeLevel;
+      const sid = getLevel3SessionId(lv);
+      const currentRewards = (lv.sessionRewards && lv.sessionRewards[sid]) || {};
+      const count = Object.keys(currentRewards).length;
+
+      document.getElementById("mistakeDetails")?.classList.add("hidden");
+      document.getElementById("heartRescueBox")?.classList.add("hidden");
+
+      if (count >= LEVEL3_MAX_HEARTS_PER_SESSION) {
+        document.getElementById("resultIcon").textContent = "😢";
+        document.getElementById("resultTitle").textContent = "خەڵاتی ئەم خولە تەواو بوو!";
+        document.getElementById("resultSubtitle").textContent = "بە داخەوە ١٠ دڵەکەی ئەم خولە پێشتر دابەشکران.";
+        showScreen("resultScreen");
+        return;
+      }
+
+      if (!currentRewards[currentUserKey]) {
+        currentRewards[currentUserKey] = { name: currentUser.name, id: currentUser.id, ts: Date.now() };
+        const maxH = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+        const newHearts = Math.min(maxH, (currentUser.hearts || 0) + 1);
+        await DB.update(`levels/level3/sessionRewards/${sid}`, { [currentUserKey]: currentRewards[currentUserKey] });
+        await DB.update(`users/${currentUserKey}`, { hearts: newHearts });
+        currentUser.hearts = newHearts;
+        document.getElementById("displayHearts").textContent = newHearts;
+      }
+
+      document.getElementById("resultIcon").textContent = "🎉❤️";
+      document.getElementById("resultTitle").textContent = "پیرۆزە! ١ دڵی سوورت بردەوە";
+      document.getElementById("resultSubtitle").textContent = `توانیت ${LEVEL3_TARGET_CORRECT} وەڵامی دروست بدەیتەوە و خەڵاتەکە بەدەست بهێنیت.`;
+      showScreen("resultScreen");
+    }
+
+    function showQuizSuccessResult() {
+      document.getElementById("mistakeDetails")?.classList.add("hidden");
+      document.getElementById("heartRescueBox")?.classList.add("hidden");
+      document.getElementById("resultIcon").textContent = "🏆";
+      document.getElementById("resultTitle").textContent = "پیرۆزە! ئاستەکەت بە سەرکەوتوویی تەواو کرد";
+      document.getElementById("resultSubtitle").textContent = `ژمارەی وەڵامە دروستەکانت: ${correctAnswersCount} لە ${quizQuestionsQueue.length}`;
+      if (activeLevelKey && activeLevelKey !== "level3" && activeLevel && activeLevel.startTime) {
+        markSessionLockedOut(activeLevelKey, activeLevel.startTime);
+      }
+      showScreen("resultScreen");
+    }
+
+    async function useHeartToContinue() {
+      if (!currentUser || (currentUser.hearts || 0) <= 0) {
+        return showToast("دڵی پێویستت نییە!");
+      }
+      const newHearts = Math.max(0, (currentUser.hearts || 0) - 1);
+      await DB.update(`users/${currentUserKey}`, { hearts: newHearts });
+      currentUser.hearts = newHearts;
+      document.getElementById("displayHearts").textContent = newHearts;
+      heartsUsedInQuiz++;
+      currentQuestionIndex++;
+      showScreen("quizScreen");
+      renderQuestion();
+      showToast("١ دڵی سوور بەکارهێنرا بۆ بەردەوامبوون!", "info");
+    }
     async function submitComplaint() {
       const text = document.getElementById("complaintText").value.trim(); if (!text) return showToast("دەقی سکاڵا بنووسە.");
       await DB.set(`complaints/comp_${Date.now()}`, { id: "comp_" + Date.now(), userId: currentUser.id, userName: currentUser.name, userPhone: currentUser.phone || "", message: text, contactMethod: document.getElementById("complaintContactMethod").value, status: "نوێ", timestamp: Date.now() });

@@ -339,7 +339,11 @@
 
       <div id="tabLevels" class="hidden">
         <div class="card">
-          <h3>⚙️ ڕێکخستنی ئاستەکان</h3>
+          <h3>🔒 کۆنترۆڵی خێرای ئاستەکان (کردنەوە / داخستن و قفلکردن)</h3>
+          <div id="levelsQuickControlGrid" class="grid-3"></div>
+        </div>
+        <div class="card">
+          <h3>⚙️ ڕێکخستنی وردی ئاستەکان</h3>
           <div class="info-pill-box">
             💡 <strong>یاسای ئاستی سێیەم:</strong> تا <strong>٥٠ پرسیار</strong>، هەر بەکارهێنەرێک <strong>٥ وەڵامی دروست</strong> بداتەوە ١ دڵ ❤️ دەباتەوە تا <strong>١٠ دڵ</strong> تەواو دەبێت.
           </div>
@@ -647,7 +651,7 @@
           DB.get("promoLinks"), DB.get("surveys"), DB.get("surveyResponses"), DB.get("complaints"),
           DB.get("presence"), DB.get("levels"), DB.get("fcmTokens")
         ]);
-        if (freshLevels) levelsData = freshLevels;
+        if (freshLevels) { levelsData = freshLevels; renderLevelsQuickControl(); }
         const users = Object.values(usersObj || {});
         const parts = Object.values(partsObj || {});
         const heartReqs = Object.values(heartReqsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -731,12 +735,53 @@
       renderLoadMoreButton("logsMoreWrap", "logs", logs.length);
     }
 
+    function renderLevelsQuickControl() {
+      const grid = document.getElementById("levelsQuickControlGrid");
+      if (!grid) return;
+      grid.innerHTML = ["level1", "level2", "level3"].map(k => {
+        const lv = levelsData[k] || DEFAULT_LEVELS[k];
+        const status = lv.status || "closed";
+        const badgeCls = status === "open" ? "badge-open" : status === "scheduled" ? "badge-pending" : "badge-closed";
+        const badgeTxt = status === "open" ? "🟢 کراوە" : status === "scheduled" ? "⏳ بەکات" : "🔒 داخراو / قفڵ";
+        const qCount = Array.isArray(lv.questions) ? lv.questions.length : 0;
+        return `
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:0.95rem;">${escapeHtml(lv.title || k)}</strong>
+              <span class="badge ${badgeCls}">${badgeTxt}</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--muted);">ژمارەی پرسیارەکان: <strong>${qCount}</strong></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+              <button type="button" class="btn btn-success btn-sm" style="flex:1;" onclick="quickSetLevelStatus('${k}', 'open')">کردنەوە</button>
+              <button type="button" class="btn btn-danger btn-sm" style="flex:1;" onclick="quickSetLevelStatus('${k}', 'closed')">قفڵکردن</button>
+              <button type="button" class="btn btn-warning btn-sm" style="flex:1;" onclick="quickSetLevelStatus('${k}', 'scheduled')">بەکات</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function quickSetLevelStatus(key, newStatus) {
+      const existing = levelsData[key] || DEFAULT_LEVELS[key];
+      const updated = { ...existing, status: newStatus, updatedAt: Date.now() };
+      levelsData[key] = updated;
+      await DB.set(`levels/${key}`, updated);
+      renderLevelsQuickControl();
+      if (document.getElementById("editLevelSelect").value === key) {
+        document.getElementById("editLevelStatus").value = newStatus;
+      }
+      const label = newStatus === "open" ? "کرایەوە" : newStatus === "scheduled" ? "خرایە دۆخی بەکات" : "داخرا و قفڵ کرا";
+      showToast(`${existing.title || key} بە سەرکەوتوویی ${label}!`, "success");
+    }
+
     function populateLevelSelect() {
       const sel = document.getElementById("editLevelSelect");
       const currentVal = sel.value || "level1";
       sel.innerHTML = "";
       ["level1", "level2", "level3"].forEach(k => { const lv = levelsData[k] || DEFAULT_LEVELS[k]; const opt = document.createElement("option"); opt.value = k; opt.textContent = `${lv.title} (${k})`; sel.appendChild(opt); });
-      sel.value = currentVal; loadLevelEditor();
+      sel.value = currentVal;
+      renderLevelsQuickControl();
+      loadLevelEditor();
     }
     function updateLevel3SessionBox() {
       const key = document.getElementById("editLevelSelect").value;
@@ -779,7 +824,7 @@
       const newStartTime = document.getElementById("editLevelStartTime").value;
       const payload = { ...existing, title: document.getElementById("editLevelTitle").value.trim(), prize: document.getElementById("editLevelPrize").value.trim(), desc: document.getElementById("editLevelDesc").value.trim(), status: document.getElementById("editLevelStatus").value, startTime: newStartTime, requiredLinkPlatform: document.getElementById("editLevelLinkPlatform").value, requiredLinkAction: document.getElementById("editLevelLinkAction").value, requiredLink: document.getElementById("editLevelLink").value.trim(), updatedAt: Date.now() };
       if (key === "level3" && newStartTime && newStartTime !== existing.startTime) { payload.sessionId = "l3_session_" + Date.now(); payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} }; }
-      levelsData[key] = payload; await DB.set(`levels/${key}`, payload); updateLevel3SessionBox(); showToast("ڕێکخستنی ئاست پاشەکەوت کرا!", "success");
+      levelsData[key] = payload; await DB.set(`levels/${key}`, payload); renderLevelsQuickControl(); updateLevel3SessionBox(); showToast("ڕێکخستنی ئاست پاشەکەوت کرا!", "success");
     }
     async function addQuestionToLevel() {
       const key = document.getElementById("editLevelSelect").value;
