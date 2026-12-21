@@ -1133,8 +1133,8 @@
     }
 
     function getLevelStatusInfo(lv) {
-      if (!lv) return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو" };
-      if (lv.status === "closed") return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو" };
+      if (!lv) return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو", diffSec: 0 };
+      if (lv.status === "closed") return { state: "closed", label: "داخراو / قفڵ", badge: "🔒 داخراو", diffSec: 0 };
       if (lv.status === "scheduled" && lv.startTime) {
         const startTs = new Date(lv.startTime).getTime();
         if (!isNaN(startTs) && Date.now() < startTs) {
@@ -1142,10 +1142,16 @@
           const hrs = Math.floor(diffSec / 3600);
           const mins = Math.floor((diffSec % 3600) / 60);
           const secs = diffSec % 60;
-          return { state: "scheduled", label: `دەکرێتەوە پاش: ${hrs} کاتژمێر و ${mins} خولەک و ${secs} چرکە`, badge: "⏳ بەکات" };
+          if (diffSec <= 30) {
+            return { state: "locked_30s", label: `🔒 دەروازە قفڵکراوە (${secs} چرکە ماوە)`, badge: "🔒 قفڵی ٣٠چ", diffSec };
+          }
+          if (diffSec <= 300) {
+            return { state: "pre_open", label: `دەستپێکردن پاش: ${mins}:${String(secs).padStart(2, "0")}`, badge: "🔥 ئامادەیە", diffSec };
+          }
+          return { state: "scheduled", label: `دەکرێتەوە پاش: ${hrs} کاتژمێر و ${mins} خولەک و ${secs} چرکە`, badge: "⏳ بەکات", diffSec };
         }
       }
-      return { state: "open", label: "کراوەیە", badge: "🟢 کراوە" };
+      return { state: "open", label: "کراوەیە", badge: "🟢 کراوە", diffSec: 0 };
     }
 
     function renderLevels() {
@@ -1173,18 +1179,33 @@
         const isLevel3Full = (k === "level3") && getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION;
 
         let actionHtml = "";
-        if (stInfo.state === "closed") actionHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکراوە</button>`;
-        else if (stInfo.state === "scheduled") actionHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوان بە</button>`;
-        else if (!hasQs) actionHtml = `<button class="btn btn-secondary btn-sm" disabled>بێ پرسیارە</button>`;
-        else if (lockedOut) actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 بەشداریت کردووە</button>`;
-        else if (k === "level3" && isLevel3Won) actionHtml = `<button class="btn btn-success btn-sm" disabled>✅ دڵت بردەوە</button>`;
-        else if (k === "level3" && isLevel3Full) actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 ١٠ دڵ تەواو بوو</button>`;
-        else if (needsLink) actionHtml = `<button class="btn btn-warning btn-sm" onclick="openLevelRequiredLink('${k}')">🔗 کردنەوەی لینک</button>`;
-        else actionHtml = `<button class="btn btn-success btn-sm" onclick="${k === 'level3' ? 'startLevel3Quiz()' : `enterLevelPreQuiz('${k}')`}">🎮 بەشداری</button>`;
+        if (stInfo.state === "closed") {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکراوە</button>`;
+        } else if (needsLink && stInfo.state !== "locked_30s" && !lockedOut) {
+          // هەر کاتێک لینک دانرا (چ لە ٣٠ خولەک، چ لە ٥ خولەک، چ لە ٣ خولەکی کۆتایی) دەبێت یەکەم جار کلیک لەسەر لینکەکە بکات
+          actionHtml = `<button class="btn btn-warning btn-sm" onclick="openLevelRequiredLink('${k}')">🔗 کردنەوەی لینک</button>`;
+        } else if (stInfo.state === "locked_30s") {
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 ٣٠چ کۆتایی</button>`;
+        } else if (stInfo.state === "scheduled") {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوان بە</button>`;
+        } else if (!hasQs) {
+          actionHtml = `<button class="btn btn-secondary btn-sm" disabled>بێ پرسیارە</button>`;
+        } else if (lockedOut) {
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 بەشداریت کردووە</button>`;
+        } else if (k === "level3" && isLevel3Won) {
+          actionHtml = `<button class="btn btn-success btn-sm" disabled>✅ دڵت بردەوە</button>`;
+        } else if (k === "level3" && isLevel3Full) {
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 ١٠ دڵ تەواو بوو</button>`;
+        } else {
+          actionHtml = `<button class="btn btn-success btn-sm" onclick="${k === 'level3' ? 'startLevel3Quiz()' : `enterLevelPreQuiz('${k}')`}">${stInfo.state === 'pre_open' ? '⏱️ چوونە ژوورەوە' : '🎮 بەشداری'}</button>`;
+        }
 
-        const extraInfo = stInfo.state === "scheduled"
+        const extraInfo = (stInfo.state === "scheduled" || stInfo.state === "pre_open" || stInfo.state === "locked_30s")
           ? `<div class="countdown-box">${stInfo.label}</div>`
-          : (needsLink && stInfo.state === "open" ? `<div class="link-task-box">⚠️ سەرەتا دەبێت لینکی مەرجی ئەم ئاستە بکەیتەوە.</div>` : "");
+          : "";
+        const linkNote = (needsLink && stInfo.state !== "closed")
+          ? `<div class="link-task-box">⚠️ سەرەتا دەبێت لینکی مەرجی ئەم ئاستە بکەیتەوە؛ تا کلیکی لەسەر نەکەیت بۆکسی پرسیار و ئاستەکەت بۆ ناکرێتەوە.</div>`
+          : "";
 
         const div = document.createElement("div");
         div.className = "level-card";
@@ -1198,6 +1219,7 @@
             ${actionHtml}
           </div>
           ${extraInfo}
+          ${linkNote}
         `;
         c.appendChild(div);
       });
@@ -1220,6 +1242,11 @@
       const lv = levelsCache.level3 || DEFAULT_LEVELS.level3;
       const stInfo = getLevelStatusInfo(lv);
       if (stInfo.state !== "open") return showToast("ئەم ئاستە لە ئێستادا داخراوە!");
+      const cleanReqLink = String(lv.requiredLink || "").trim();
+      if (cleanReqLink.length > 0 && /^https?:\/\//i.test(cleanReqLink) && !hasClickedLevelLink("level3", lv)) {
+        openLevelRequiredLink("level3");
+        return showToast("تکایە سەرەتا لینکی مەرجەکە بکەرەوە.");
+      }
       if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لە ئاستی سێیەمدا نییە.");
       if (hasUserWonLevel3InSession(lv, currentUserKey)) return showToast("تۆ پێشتر لەم خولەدا دڵی سوورت بردووەتەوە!", "info");
       if (getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION) return showToast("خەڵاتی ١٠ دڵی ئەم خولە تەواو بووە.");
@@ -1232,16 +1259,80 @@
     function enterLevelPreQuiz(k) {
       const lv = levelsCache[k] || DEFAULT_LEVELS[k];
       const stInfo = getLevelStatusInfo(lv);
-      if (stInfo.state !== "open") return showToast("ئەم ئاستە لە ئێستادا داخراوە!");
+      if (stInfo.state === "closed") return showToast("ئەم ئاستە لە ئێستادا داخراوە!");
+      const cleanReqLink = String(lv.requiredLink || "").trim();
+      if (cleanReqLink.length > 0 && /^https?:\/\//i.test(cleanReqLink) && !hasClickedLevelLink(k, lv)) {
+        openLevelRequiredLink(k);
+        return showToast("تکایە سەرەتا لینکی مەرجەکە بکەرەوە.");
+      }
+      if (stInfo.state === "locked_30s") return showToast("لە ٣٠ چرکەی کۆتاییداین، ناتوانیت بێیتە ژوورەوە!");
       if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لەم ئاستەدا نییە.");
-      if (isSessionLockedOut(k, lv.startTime)) return showToast("تۆ پێشتر لەم خولەدا بەشداریت کردووە.");
-      activeLevelKey = k; activeLevel = lv; isSpectatorMode = false;
+      if (isSessionLockedOut(k, lv.startTime)) return showToast("تۆ لەم خولەدا دەرچوویت یان پێشتر بەشداریت کردووە.");
+
+      activeLevelKey = k;
+      activeLevel = lv;
+      isSpectatorMode = false;
       quizQuestionsQueue = shuffleArray([...(lv.questions || [])]);
-      currentQuestionIndex = 0; correctAnswersCount = 0; heartsUsedInQuiz = 0;
-      showScreen("quizScreen"); renderQuestion();
+      currentQuestionIndex = 0;
+      correctAnswersCount = 0;
+      heartsUsedInQuiz = 0;
+
+      if (stInfo.state === "pre_open" && lv.startTime) {
+        if (preQuizTimer) clearInterval(preQuizTimer);
+        inPreQuizLock = false;
+        const startTs = new Date(lv.startTime).getTime();
+        const circleEl = document.getElementById("preQuizSeconds");
+        const warnEl = document.getElementById("preQuizWarning");
+        const titleEl = document.getElementById("preQuizTitle");
+        if (titleEl) titleEl.textContent = `ئامادەکاری: ${lv.title || k}`;
+        warnEl?.classList.add("hidden");
+        circleEl?.classList.remove("locked-circle");
+        showScreen("preQuizScreen");
+
+        const updatePre = () => {
+          const left = Math.max(0, Math.floor((startTs - Date.now()) / 1000));
+          const mins = Math.floor(left / 60);
+          const secs = left % 60;
+          if (circleEl) circleEl.textContent = left >= 60 ? `${mins}:${String(secs).padStart(2, "0")}` : `${left}`;
+
+          if (left <= 30 && left > 0) {
+            inPreQuizLock = true;
+            circleEl?.classList.add("locked-circle");
+            if (warnEl) {
+              warnEl.classList.remove("hidden");
+              warnEl.textContent = "🔒 ئاگاداری! لە ٣٠ چرکەی کۆتاییداین؛ ئەگەر بچیتە دەرەوە ناتوانیت بەشدار بیتەوە!";
+            }
+          }
+          if (left <= 0) {
+            clearInterval(preQuizTimer);
+            inPreQuizLock = false;
+            showScreen("quizScreen");
+            renderQuestion();
+          }
+        };
+        updatePre();
+        preQuizTimer = setInterval(updatePre, 1000);
+        return;
+      }
+
+      showScreen("quizScreen");
+      renderQuestion();
     }
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && inPreQuizLock && activeLevelKey && activeLevel && activeLevel.startTime) {
+        markSessionLockedOut(activeLevelKey, activeLevel.startTime);
+        if (preQuizTimer) clearInterval(preQuizTimer);
+        inPreQuizLock = false;
+        showToast("لە ٣٠ چرکەی کۆتاییدا چوویتە دەرەوە، بۆ ئەم خولە ناتوانیت بەشدار بیتەوە.", "error");
+        goToHome();
+      }
+    });
+
     function abortQuiz() {
+      if (inPreQuizLock && activeLevelKey && activeLevel && activeLevel.startTime) {
+        markSessionLockedOut(activeLevelKey, activeLevel.startTime);
+      }
       if (questionTimer) clearInterval(questionTimer);
       if (preQuizTimer) clearInterval(preQuizTimer);
       inPreQuizLock = false; isEvaluatingQuestion = false; isSpectatorMode = false;
