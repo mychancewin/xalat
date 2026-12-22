@@ -225,7 +225,7 @@
             <div class="game-icon icon-bounce">🔴</div>
             <div class="game-info">
                 <h3>تۆپە سوورەکەی نۆکیا (Bounce)</h3>
-                <p>٥ قۆناغ! ئەڵقە زەردەکان کۆبکەرەوە و لە دڕکەکان خۆت بپارێزە.</p>
+                <p>٨ قۆناغی قورس و خۆش! ئەڵقە زەردەکان کۆبکەرەوە و لە دڕکەکان خۆت بپارێزە.</p>
             </div>
         </div>
 
@@ -242,7 +242,7 @@
     <div id="gameView" class="game-view hidden">
         <div class="score-board">
             <div>خاڵ: <span id="score" class="score-val">0</span></div>
-            <div id="levelBoard" class="hidden">قۆناغ: <span id="levelNum" class="level-val">1</span>/5</div>
+            <div id="levelBoard" class="hidden">قۆناغ: <span id="levelNum" class="level-val">1</span>/8</div>
             <div>باشترین: <span id="highScore" class="high-score-val">0</span></div>
         </div>
 
@@ -334,6 +334,7 @@
         let currentGame = null;
         let snakeLoop = null;
         let bounceLoop = null;
+        let bounceRetrySameLevel = false;
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -354,6 +355,12 @@
         function handleBack() {
             if (currentGame) {
                 stopAllGames();
+                // کاتێک لە یارییەکە دەچیتە دەرەوە، دێتەوە سەرەتای یارییەکە (قۆناغی ١)
+                bounceRetrySameLevel = false;
+                bLevelIdx = 0;
+                bLevelStartScore = 0;
+                bScore = 0;
+
                 currentGame = null;
                 document.getElementById('gameView').classList.add('hidden');
                 document.getElementById('dashboardView').classList.remove('hidden');
@@ -367,6 +374,11 @@
         function openGame(game) {
             stopAllGames();
             currentGame = game;
+            bounceRetrySameLevel = false;
+            bLevelIdx = 0;
+            bLevelStartScore = 0;
+            bScore = 0;
+
             document.getElementById('dashboardView').classList.add('hidden');
             document.getElementById('gameView').classList.remove('hidden');
             document.getElementById('headerBackBtn').textContent = '↩ داشبۆردی یاری';
@@ -400,11 +412,20 @@
         function startCurrentGame() {
             overlay.classList.add('hidden');
             if (currentGame === 'snake') initSnake();
-            if (currentGame === 'bounce') initBounce(0, 0);
+            if (currentGame === 'bounce') {
+                if (bounceRetrySameLevel) {
+                    // لە هەمان ئەو قۆناغە دەست پێ دەکاتەوە کە تێیدا سووتای
+                    bounceRetrySameLevel = false;
+                    initBounce(bLevelIdx, bLevelStartScore);
+                } else {
+                    initBounce(0, 0);
+                }
+            }
         }
 
-        // ==================== ١. یاری تۆپە سوورەکەی نۆکیا (Bounce Classic - 5 قۆناغ) ====================
+        // ==================== ١. یاری تۆپە سوورەکەی نۆکیا (Bounce Classic - 8 قۆناغ) ====================
         const BOUNCE_LEVELS = [
+            // قۆناغی ١
             [
                 "####################",
                 "#                  #",
@@ -418,6 +439,7 @@
                 "#  o       ^     E #",
                 "####################"
             ],
+            // قۆناغی ٢
             [
                 "####################",
                 "# S                #",
@@ -431,6 +453,7 @@
                 "#   ###         E  #",
                 "####################"
             ],
+            // قۆناغی ٣
             [
                 "####################",
                 "# S     o          #",
@@ -444,6 +467,7 @@
                 "#  ###  ###   ######",
                 "####################"
             ],
+            // قۆناغی ٤
             [
                 "####################",
                 "#S      ^     o    #",
@@ -457,6 +481,7 @@
                 "#      ###  ### ####",
                 "####################"
             ],
+            // قۆناغی ٥
             [
                 "####################",
                 "# S   o    ^    o  #",
@@ -469,6 +494,48 @@
                 "#   ###  ###   ### #",
                 "#   ^             E#",
                 "####################"
+            ],
+            // قۆناغی ٦ (قورستر)
+            [
+                "####################",
+                "#S  ^   o   ^   o  #",
+                "### ## ### ## ### ##",
+                "#                  #",
+                "#   ^   o    ^     #",
+                "#  ### ###  ###    #",
+                "#  o           ^   #",
+                "# ###   ^    ###   #",
+                "#      ###    o   E#",
+                "# ^ ^ ^     ^ ^ ####",
+                "####################"
+            ],
+            // قۆناغی ٧ (زۆر قورستر)
+            [
+                "####################",
+                "# S  ^   ^   o   ^ #",
+                "### ##  ##  ### ## #",
+                "#       o          #",
+                "#  ^   ###   ^   o #",
+                "# ##        ### ## #",
+                "#  o   ^           #",
+                "# ### ##   ^   o  E#",
+                "#         ### ######",
+                "# ^ ^ ^ ^  ^  ^    #",
+                "####################"
+            ],
+            // قۆناغی ٨ (کۆتایی - قورسترین)
+            [
+                "####################",
+                "#S  o  ^  o  ^  o  #",
+                "## ## ### ## ## ####",
+                "#                  #",
+                "#  ^  o  ^  o  ^   #",
+                "# ## ## ### ## ##  #",
+                "#                  #",
+                "#   o  ^  o  ^  o E#",
+                "#  ### ## ## ## ####",
+                "# ^ ^ ^  ^  ^  ^   #",
+                "####################"
             ]
         ];
 
@@ -476,6 +543,7 @@
         const TILE_H = 36;
         let bLevelIdx = 0;
         let bScore = 0;
+        let bLevelStartScore = 0;
         let bBall = { x: 40, y: 40, r: 10, vx: 0, vy: 0, onGround: false };
         let bounceKeys = { left: false, right: false, jump: false };
         let jumpHoldFrames = 0;
@@ -513,6 +581,7 @@
         function initBounce(levelIndex, keepScore) {
             stopAllGames();
             bLevelIdx = levelIndex;
+            bLevelStartScore = keepScore;
             bScore = keepScore;
             scoreEl.textContent = bScore;
             levelNumEl.textContent = bLevelIdx + 1;
@@ -560,10 +629,10 @@
 
             // بازدانی بەرز کاتێک پەنجە زیاتر لەسەر دوگمەی بازدانەکە ڕادەگرین
             if (bounceKeys.jump && jumpHoldFrames > 0 && jumpHoldFrames <= MAX_JUMP_HOLD_FRAMES && bBall.vy < 0) {
-                bBall.vy += 0.24; // کێشکردنی کەمتر بۆ بەرزبوونەوەی زیاتر
+                bBall.vy += 0.24;
                 jumpHoldFrames++;
             } else {
-                bBall.vy += 0.56; // کێشکردنی ئاسایی
+                bBall.vy += 0.56;
                 if (!bounceKeys.jump) jumpHoldFrames = 0;
             }
 
@@ -575,7 +644,6 @@
                         bBall.y = w.y - bBall.r;
                         bBall.onGround = true;
                         jumpHoldFrames = 0;
-                        // ئەگەر پەنجەت لەسەر دوگمەی باز مابووەوە، ڕاستەوخۆ بازێکی تر بدات
                         if (bounceKeys.jump) {
                             bounceJumpStart();
                         }
@@ -589,7 +657,9 @@
 
             for (let s of bSpikes) {
                 if (circleRectHit(bBall, { x: s.x + 3, y: s.y + 4, w: s.w - 6, h: s.h - 4 })) {
-                    endGame(bScore, 'بەر دڕک کەوتیت! 💥');
+                    // سووتان: لە هەمان قۆناغ دووبارە دەست پێ دەکاتەوە
+                    bounceRetrySameLevel = true;
+                    endGame(bScore, `بەر دڕک کەوتیت! (قۆناغی ${bLevelIdx + 1}) 💥`, `دووبارە هەوڵدانەوە (قۆناغی ${bLevelIdx + 1})`);
                     return;
                 }
             }
@@ -609,7 +679,8 @@
                     initBounce(bLevelIdx + 1, bScore);
                     return;
                 } else {
-                    endGame(bScore, 'پیرۆزە! هەموو ٥ قۆناغەکەت تەواو کرد! 🏆');
+                    bounceRetrySameLevel = false;
+                    endGame(bScore, 'پیرۆزە! هەموو ٨ قۆناغەکەت تەواو کرد! 🏆', 'یارییەکی نوێ');
                     return;
                 }
             }
@@ -708,7 +779,7 @@
             if (head.y >= tileCount) head.y = 0;
 
             if (snake.some(p => p.x === head.x && p.y === head.y)) {
-                endGame(sScore, 'یاری تەواو بوو!');
+                endGame(sScore, 'یاری تەواو بوو!', 'دووبارە یاریکردنەوە');
                 return;
             }
             snake.unshift(head);
@@ -750,12 +821,12 @@
             if (dir === 'RIGHT' && dx === 0) { nextDx = 1; nextDy = 0; }
         }
 
-        function endGame(finalScore, titleText) {
+        function endGame(finalScore, titleText, btnText) {
             stopAllGames();
             saveTodayGameScore(finalScore);
             overlayTitle.textContent = titleText || 'یاری تەواو بوو!';
             overlayDesc.textContent = `خاڵەکانت: ${finalScore}`;
-            startBtn.textContent = 'دووبارە یاریکردنەوە';
+            startBtn.textContent = btnText || 'دووبارە یاریکردنەوە';
             overlay.classList.remove('hidden');
         }
 
