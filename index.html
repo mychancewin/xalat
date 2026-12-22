@@ -134,7 +134,39 @@
     .card { background: var(--card); border: 1px solid rgba(251, 191, 36, 0.18); border-radius: var(--radius-lg); padding: 16px; backdrop-filter: blur(20px); box-shadow: var(--shadow); margin-bottom: 12px; }
     .hidden { display: none !important; }
 
-    .xalat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+    .xalat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; position: relative; }
+    .center-games-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #FDE047, #F59E0B);
+      border: 4px solid #1C0E38;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45), 0 0 0 2px rgba(251, 191, 36, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #1A0E30;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.72rem;
+      z-index: 20;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .center-games-btn:active {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+    .center-games-btn .g-icon {
+      font-size: 1.65rem;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
     .xalat-tile { position: relative; border-radius: 22px; padding: 18px 12px 14px; min-height: 148px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 12px 28px rgba(7,2,18,0.55); color: #fff; font-family: inherit; }
     .tile-quiz { background: linear-gradient(135deg, #2DD4BF 0%, #3B82F6 32%, #A855F7 68%, #F59E0B 100%); }
     .tile-hearts { background: linear-gradient(160deg, rgba(56, 30, 99, 0.92), rgba(28, 16, 56, 0.95)); border-color: rgba(255, 77, 109, 0.38); }
@@ -470,6 +502,10 @@
           <div class="tile-title" id="tileRefTitle">بانگهێشت (250)</div>
           <div class="tile-pill" id="referralSummaryText">ئەم هەفتەیە: 0/20</div>
         </button>
+        <a href="xalat_games-v3.html" class="center-games-btn" title="یارییەکان">
+          <span class="g-icon">🎮</span>
+          <span>یارییەکان</span>
+        </a>
       </div>
 
       <button type="button" id="btnBackToDashboard" class="btn btn-secondary btn-sm hidden" style="margin-bottom:10px;" onclick="switchHomeTab('dashboard')">← گەڕانەوە بۆ داشبۆرد</button>
