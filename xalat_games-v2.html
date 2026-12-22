@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>بەشی یارییەکان - خەڵات</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120; color: #f8fafc;
+    }
+
+    /* Fullscreen Layout */
+    .app-shell {
+      display: flex; flex-direction: column;
+      width: 100%; max-width: 480px; height: 100dvh;
+      margin: 0 auto; background: #0b1120;
+    }
+
+    .header {
+      flex-shrink: 0;
+      padding: 12px 16px; background: #1e293b;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+    .header h1 { margin: 0; font-size: 17px; color: #38bdf8; }
+
+    .container {
+      flex: 1; display: flex; flex-direction: column;
+      overflow-y: auto; padding: 14px;
+    }
+    .container.playing {
+      padding: 0; overflow: hidden;
+    }
+
+    /* Game Cards Menu */
+    .game-card {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid #334155; border-radius: 16px;
+      padding: 16px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .game-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
+    .game-card.locked { opacity: 0.6; cursor: not-allowed; }
+    .game-info h2 { margin: 0 0 6px 0; font-size: 17px; color: #f8fafc; }
+    .game-info p { margin: 0; font-size: 13px; color: #94a3b8; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: bold;
+    }
+    .badge.open { background: #0284c7; color: #fff; }
+    .badge.locked { background: #ef4444; color: #fff; }
+
+    /* Views */
+    .view { display: none; width: 100%; height: 100%; }
+    .view.active { display: flex; flex-direction: column; }
+
+    /* 3/4 Game Screen + 1/4 Controls Zone */
+    .game-stage {
+      flex: 3; /* 75% of the game area */
+      display: flex; flex-direction: column;
+      background: #0f172a;
+      position: relative;
+      min-height: 0;
+    }
+    .top-bar {
+      flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: rgba(30, 41, 59, 0.92);
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+    .canvas-wrap {
+      flex: 1; display: flex; justify-content: center; align-items: center;
+      padding: 6px; min-height: 0;
+    }
+    canvas {
+      display: block;
+      max-width: 100%; max-height: 100%;
+      background: #bae6fd; /* Classic sky blue for Bounce */
+      border: 2px solid #334155; border-radius: 10px;
+      touch-action: none;
+    }
+    #snakeCanvas { background: #0f172a; }
+
+    /* Bottom 1/4 Controls Zone (25% of the game area) */
+    .controls-zone {
+      flex: 1; /* 25% of the game area */
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 18px;
+      background: #111827;
+      border-top: 2px solid #1e293b;
+      gap: 14px;
+      min-height: 110px;
+    }
+    .ctrl-group {
+      display: flex; gap: 14px; align-items: center; height: 100%;
+    }
+    .ctrl-btn {
+      width: 78px; height: 78px; border-radius: 20px;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid #475569; color: #f8fafc;
+      font-size: 28px; font-weight: bold;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      touch-action: none;
+    }
+    .ctrl-btn span.lbl {
+      font-size: 11px; margin-top: 2px; color: #cbd5e1; font-weight: normal;
+    }
+    .ctrl-btn:active {
+      background: #38bdf8; color: #0f172a; border-color: #7dd3fc;
+      transform: scale(0.94);
+    }
+    .ctrl-btn:active span.lbl { color: #0f172a; }
+    .ctrl-btn.jump {
+      width: 112px; height: 84px;
+      background: linear-gradient(145deg, #dc2626, #991b1b);
+      border-color: #f87171;
+    }
+    .ctrl-btn.jump:active {
+      background: #f87171; color: #450a0a;
+    }
+
+    /* Snake D-Pad inside the 1/4 zone */
+    .snake-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+      margin: 0 auto;
+    }
+    .snake-dpad .ctrl-btn {
+      width: 56px; height: 44px; border-radius: 12px; font-size: 20px;
+    }
+
+    .btn {
+      background: #0284c7; color: #fff; border: none; border-radius: 10px;
+      padding: 6px 12px; font-size: 13px; font-weight: bold; cursor: pointer;
+    }
+    .btn.secondary { background: #475569; }
+    .btn:active { transform: scale(0.95); }
+
+    /* Leaderboard */
+    .leaderboard {
+      margin-top: 12px; background: #1e293b; border-radius: 12px;
+      padding: 12px; border: 1px solid #334155;
+    }
+    .leaderboard h3 { margin: 0 0 8px 0; font-size: 15px; color: #fbbf24; }
+    .lb-row {
+      display: flex; justify-content: space-between; padding: 6px 4px;
+      border-bottom: 1px solid #334155; font-size: 13px;
+    }
+    .lb-row:last-child { border-bottom: none; }
+
+    /* Admin Control Box */
+    .admin-toggle-box {
+      margin-top: 16px; padding: 12px; background: #1e293b;
+      border: 1px dashed #64748b; border-radius: 12px; font-size: 13px;
+    }
+    .admin-toggle-box label { display: flex; justify-content: space-between; margin: 6px 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="header">
+      <h1>🎮 بەشی یارییەکان - خەڵات</h1>
+      <button class="btn secondary" onclick="showMenu()">لیست</button>
+    </div>
+
+    <div id="mainContainer" class="container">
+      <!-- Main Menu -->
+      <div id="menuView" class="view active">
+        <div id="cardBounce" class="game-card" onclick="openGame('bounce')">
+          <div class="game-info">
+            <h2>🔴 تۆپی سەرکێش (تۆپەکە)</h2>
+            <p>دیواری خشتی کلاسیکی • پلەی یەکەمی ڕۆژ ١ دڵ وەردەگرێت</p>
+          </div>
+          <span id="badgeBounce" class="badge open">کراوەیە</span>
+        </div>
+
+        <div id="cardSnake" class="game-card" onclick="openGame('snake')">
+          <div class="game-info">
+            <h2>🐍 مارە خێراکە (مارەکە)</h2>
+            <p>یاری کلاسیکی بۆ شکاندنی ژمارەی پێوانەیی (High Score)</p>
+          </div>
+          <span id="badgeSnake" class="badge open">کراوەیە</span>
+        </div>
+
+        <!-- Daily Leaderboard for Bounce -->
+        <div class="leaderboard">
+          <h3>🏆 پێشەنگانی ڕۆژ (تۆپی سەرکێش)</h3>
+          <div id="lbList"></div>
+        </div>
+
+        <!-- Admin Control Settings Preview -->
+        <div class="admin-toggle-box">
+          <strong>⚙️ کۆنترۆڵی ئەدمین (قفڵکردن / کردنەوەی یارییەکان):</strong>
+          <label><span>تۆپی سەرکێش (Bounce)</span><input type="checkbox" id="chkBounce" checked onchange="syncLocks()"></label>
+          <label><span>مارە خێراکە (Snake)</span><input type="checkbox" id="chkSnake" checked onchange="syncLocks()"></label>
+          <p style="margin:6px 0 0; color:#94a3b8; font-size:11px;">
+            لە <code>admin.html</code> ئەم دوو سویچە بە Firebase دەبەسترێنەوە (<code>gamesSettings/bounceEnabled</code> و <code>gamesSettings/snakeEnabled</code>).
+          </p>
+        </div>
+      </div>
+
+      <!-- Bounce Game View (3/4 Game + 1/4 Bottom Controls) -->
+      <div id="bounceView" class="view">
+        <div class="game-stage">
+          <div class="top-bar">
+            <span>سکۆر: <strong id="bounceScore">0</strong></span>
+            <span>قۆناغ: <strong id="bounceLevel">1</strong></span>
+            <button class="btn" onclick="resetBounce()">سەرەتا</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="bounceCanvas" width="380" height="300"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom 1/4 of screen for movement & jump -->
+        <div class="controls-zone">
+          <div class="ctrl-group">
+            <div class="ctrl-btn" id="btnRight">
+              ➡<span class="lbl">ڕۆیشتن</span>
+            </div>
+            <div class="ctrl-btn" id="btnLeft">
+              ⬅<span class="lbl">گەڕانەوە</span>
+            </div>
+          </div>
+          <div class="ctrl-btn jump" id="btnJump">
+            ⬆<span class="lbl">خۆ هەڵدان</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snake Game View (3/4 Game + 1/4 Bottom Controls) -->
+      <div id="snakeView" class="view">
+        <div class="game-stage">
+          <div class="top-bar">
+            <span>سکۆر: <strong id="snakeScore">0</strong></span>
+            <span>باشترین: <strong id="snakeBest">0</strong></span>
+            <button class="btn" onclick="resetSnake()">سەرەتا</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="snakeCanvas" width="360" height="360"></canvas>
+          </div>
+        </div>
+
+        <div class="controls-zone">
+          <div class="snake-dpad">
+            <div></div>
+            <div class="ctrl-btn" onclick="setSnakeDir(0,-1)">⬆</div>
+            <div></div>
+            <div class="ctrl-btn" onclick="setSnakeDir(1,0)">➡</div>
+            <div class="ctrl-btn" onclick="setSnakeDir(0,1)">⬇</div>
+            <div class="ctrl-btn" onclick="setSnakeDir(-1,0)">⬅</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Settings / Locks ---
+    let gameSettings = { bounceEnabled: true, snakeEnabled: true };
+    let activeGame = null;
+    const mainContainer = document.getElementById('mainContainer');
+
+    function syncLocks() {
+      gameSettings.bounceEnabled = document.getElementById('chkBounce').checked;
+      gameSettings.snakeEnabled = document.getElementById('chkSnake').checked;
+
+      const cardB = document.getElementById('cardBounce');
+      const badgeB = document.getElementById('badgeBounce');
+      cardB.classList.toggle('locked', !gameSettings.bounceEnabled);
+      badgeB.className = 'badge ' + (gameSettings.bounceEnabled ? 'open' : 'locked');
+      badgeB.textContent = gameSettings.bounceEnabled ? 'کراوەیە' : 'قفڵکراوە';
+
+      const cardS = document.getElementById('cardSnake');
+      const badgeS = document.getElementById('badgeSnake');
+      cardS.classList.toggle('locked', !gameSettings.snakeEnabled);
+      badgeS.className = 'badge ' + (gameSettings.snakeEnabled ? 'open' : 'locked');
+      badgeS.textContent = gameSettings.snakeEnabled ? 'کراوەیە' : 'قفڵکراوە';
+    }
+
+    function showMenu() {
+      activeGame = null;
+      mainContainer.classList.remove('playing');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('menuView').classList.add('active');
+      renderLeaderboard();
+    }
+
+    function openGame(name) {
+      if (name === 'bounce' && !gameSettings.bounceEnabled) return alert('ئەم یارییە لەلایەن ئەدمینەوە قفڵکراوە.');
+      if (name === 'snake' && !gameSettings.snakeEnabled) return alert('ئەم یارییە لەلایەن ئەدمینەوە قفڵکراوە.');
+
+      mainContainer.classList.add('playing');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      activeGame = name;
+      if (name === 'bounce') {
+        document.getElementById('bounceView').classList.add('active');
+        resetBounce();
+      } else {
+        document.getElementById('snakeView').classList.add('active');
+        resetSnake();
+      }
+    }
+
+    // --- Daily Leaderboard ---
+    function getTodayKey() {
+      return 'xalat_bounce_lb_' + new Date().toISOString().slice(0, 10);
+    }
+    function saveBounceScore(score) {
+      if (score <= 0) return;
+      const key = getTodayKey();
+      const lb = JSON.parse(localStorage.getItem(key) || '[]');
+      const playerName = 'تۆ';
+      const existing = lb.find(x => x.name === playerName);
+      if (existing) {
+        if (score > existing.score) existing.score = score;
+      } else {
+        lb.push({ name: playerName, score });
+      }
+      lb.sort((a, b) => b.score - a.score);
+      localStorage.setItem(key, JSON.stringify(lb.slice(0, 10)));
+    }
+    function renderLeaderboard() {
+      const lb = JSON.parse(localStorage.getItem(getTodayKey()) || '[]');
+      const el = document.getElementById('lbList');
+      if (!lb.length) {
+        el.innerHTML = '<div style="color:#94a3b8; font-size:13px;">هێشتا هیچ سکۆرێک بۆ ئەمڕۆ تۆمار نەکراوە.</div>';
+        return;
+      }
+      el.innerHTML = lb.map((item, i) => `
+        <div class="lb-row">
+          <span>${i + 1}. ${item.name} ${i === 0 ? '👑 (١ دڵ)' : ''}</span>
+          <strong>${item.score}</strong>
+        </div>
+      `).join('');
+    }
+    renderLeaderboard();
+
+    // =========================================================================
+    // 1. CLASSIC RED BALL GAME (BOUNCE-STYLE WITH RED BRICK WALLS)
+    // =========================================================================
+    const bCanvas = document.getElementById('bounceCanvas');
+    const bCtx = bCanvas.getContext('2d');
+    const TILE = 32;
+    let bScore = 0, bLevel = 1, bGameOver = false;
+    let bKeys = { left: false, right: false, jump: false };
+
+    const levels = [
+      [
+        "1111111111111111111111",
+        "1000000000000000000001",
+        "1000002000000002000001",
+        "1000011100000011100001",
+        "1000000000020000000001",
+        "1001110000111000003001",
+        "1000000000000000011101",
+        "1000000300000200000001",
+        "1111111111111111111111"
+      ],
+      [
+        "1111111111111111111111",
+        "1000000000020000000001",
+        "1000011100111001110001",
+        "1002000000000000000201",
+        "1011100030000300011101",
+        "1000000111111110000001",
+        "1000020000000000200001",
+        "1000111000300011100001",
+        "1111111111111111111111"
+      ]
+    ];
+
+    let ball = { x: 64, y: 180, r: 12, vx: 0, vy: 0, onGround: false };
+    let camX = 0;
+    let map = [];
+
+    function loadBounceLevel(lvl) {
+      map = levels[(lvl - 1) % levels.length].map(row => row.split('').map(Number));
+      ball = { x: 56, y: 180, r: 12, vx: 0, vy: 0, onGround: false };
+      camX = 0;
+      document.getElementById('bounceLevel').textContent = lvl;
+    }
+
+    function resetBounce() {
+      bScore = 0; bLevel = 1; bGameOver = false;
+      document.getElementById('bounceScore').textContent = bScore;
+      loadBounceLevel(1);
+    }
+
+    function drawBrickTile(x, y) {
+      bCtx.fillStyle = '#991b1b';
+      bCtx.fillRect(x, y, TILE, TILE);
+      bCtx.strokeStyle = '#cbd5e1';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(x, y, TILE, TILE);
+      bCtx.beginPath();
+      bCtx.moveTo(x, y + TILE / 2);
+      bCtx.lineTo(x + TILE, y + TILE / 2);
+      bCtx.moveTo(x + TILE / 2, y);
+      bCtx.lineTo(x + TILE / 2, y + TILE / 2);
+      bCtx.moveTo(x + TILE / 4, y + TILE / 2);
+      bCtx.lineTo(x + TILE / 4, y + TILE);
+      bCtx.moveTo(x + (TILE * 3) / 4, y + TILE / 2);
+      bCtx.lineTo(x + (TILE * 3) / 4, y + TILE);
+      bCtx.stroke();
+    }
+
+    function updateBounce() {
+      if (activeGame !== 'bounce' || bGameOver) return;
+
+      const accel = 0.45, maxVx = 3.8, gravity = 0.38;
+      if (bKeys.left) ball.vx -= accel;
+      else if (bKeys.right) ball.vx += accel;
+      else ball.vx *= 0.85;
+      ball.vx = Math.max(-maxVx, Math.min(maxVx, ball.vx));
+
+      if (bKeys.jump && ball.onGround) {
+        ball.vy = -8.6;
+        ball.onGround = false;
+      }
+
+      ball.vy += gravity;
+      ball.x += ball.vx;
+      resolveBounceCollisions('x');
+      ball.y += ball.vy;
+      ball.onGround = false;
+      resolveBounceCollisions('y');
+
+      const maxCam = Math.max(0, map[0].length * TILE - bCanvas.width);
+      camX = Math.max(0, Math.min(maxCam, ball.x - bCanvas.width / 2));
+
+      let ringsLeft = 0;
+      for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) {
+          if (map[r][c] === 2) ringsLeft++;
+        }
+      }
+      if (ringsLeft === 0) {
+        bLevel++;
+        bScore += 50;
+        document.getElementById('bounceScore').textContent = bScore;
+        saveBounceScore(bScore);
+        loadBounceLevel(bLevel);
+      }
+    }
+
+    function resolveBounceCollisions(axis) {
+      const left = Math.floor((ball.x - ball.r) / TILE);
+      const right = Math.floor((ball.x + ball.r) / TILE);
+      const top = Math.floor((ball.y - ball.r) / TILE);
+      const bottom = Math.floor((ball.y + ball.r) / TILE);
+
+      for (let r = top; r <= bottom; r++) {
+        for (let c = left; c <= right; c++) {
+          if (r < 0 || c < 0 || r >= map.length || c >= map[0].length) continue;
+          const t = map[r][c];
+          if (t === 1) {
+            if (axis === 'x') {
+              if (ball.vx > 0) ball.x = c * TILE - ball.r - 0.1;
+              else if (ball.vx < 0) ball.x = (c + 1) * TILE + ball.r + 0.1;
+              ball.vx = 0;
+            } else {
+              if (ball.vy > 0) { ball.y = r * TILE - ball.r - 0.1; ball.onGround = true; }
+              else if (ball.vy < 0) { ball.y = (r + 1) * TILE + ball.r + 0.1; }
+              ball.vy = 0;
+            }
+          } else if (t === 2) {
+            map[r][c] = 0;
+            bScore += 25;
+            document.getElementById('bounceScore').textContent = bScore;
+            saveBounceScore(bScore);
+          } else if (t === 3) {
+            bGameOver = true;
+            saveBounceScore(bScore);
+            setTimeout(() => alert('بەداخەوە، بەر دڕک کەوتیت! سکۆرەکەت: ' + bScore), 50);
+          }
+        }
+      }
+    }
+
+    function drawBounce() {
+      if (activeGame !== 'bounce') return;
+      bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+
+      bCtx.save();
+      bCtx.translate(-camX, 0);
+
+      for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) {
+          const x = c * TILE, y = r * TILE;
+          const t = map[r][c];
+          if (t === 1) {
+            drawBrickTile(x, y);
+          } else if (t === 2) {
+            bCtx.strokeStyle = '#facc15';
+            bCtx.lineWidth = 4;
+            bCtx.beginPath();
+            bCtx.ellipse(x + TILE / 2, y + TILE / 2, 7, 13, 0, 0, Math.PI * 2);
+            bCtx.stroke();
+          } else if (t === 3) {
+            bCtx.fillStyle = '#334155';
+            bCtx.beginPath();
+            bCtx.moveTo(x + 4, y + TILE);
+            bCtx.lineTo(x + TILE / 2, y + 6);
+            bCtx.lineTo(x + TILE - 4, y + TILE);
+            bCtx.closePath();
+            bCtx.fill();
+          }
+        }
+      }
+
+      const grad = bCtx.createRadialGradient(ball.x - 4, ball.y - 4, 2, ball.x, ball.y, ball.r);
+      grad.addColorStop(0, '#fca5a5');
+      grad.addColorStop(0.4, '#ef4444');
+      grad.addColorStop(1, '#7f1d1d');
+      bCtx.fillStyle = grad;
+      bCtx.beginPath();
+      bCtx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      bCtx.fill();
+      bCtx.strokeStyle = '#450a0a';
+      bCtx.lineWidth = 1.5;
+      bCtx.stroke();
+
+      bCtx.restore();
+    }
+
+    const bindHold = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); bKeys[key] = true; });
+      el.addEventListener('pointerup', e => { e.preventDefault(); bKeys[key] = false; });
+      el.addEventListener('pointerleave', () => { bKeys[key] = false; });
+      el.addEventListener('pointercancel', () => { bKeys[key] = false; });
+    };
+    bindHold('btnLeft', 'left');
+    bindHold('btnRight', 'right');
+    bindHold('btnJump', 'jump');
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') bKeys.left = true;
+      if (e.key === 'ArrowRight') bKeys.right = true;
+      if (e.key === 'ArrowUp' || e.key === ' ') bKeys.jump = true;
+      if (activeGame === 'snake') {
+        if (e.key === 'ArrowUp') setSnakeDir(0, -1);
+        if (e.key === 'ArrowDown') setSnakeDir(0, 1);
+        if (e.key === 'ArrowLeft') setSnakeDir(-1, 0);
+        if (e.key === 'ArrowRight') setSnakeDir(1, 0);
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft') bKeys.left = false;
+      if (e.key === 'ArrowRight') bKeys.right = false;
+      if (e.key === 'ArrowUp' || e.key === ' ') bKeys.jump = false;
+    });
+
+    // =========================================================================
+    // 2. CLASSIC SNAKE GAME
+    // =========================================================================
+    const sCanvas = document.getElementById('snakeCanvas');
+    const sCtx = sCanvas.getContext('2d');
+    const GRID = 18;
+    const CELL = sCanvas.width / GRID;
+    let snake = [], sDir = { x: 1, y: 0 }, sFood = { x: 10, y: 10 };
+    let sScore = 0, sBest = Number(localStorage.getItem('xalat_snake_best') || 0);
+    let sTimer = 0;
+
+    function resetSnake() {
+      snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+      sDir = { x: 1, y: 0 };
+      sScore = 0;
+      document.getElementById('snakeScore').textContent = sScore;
+      document.getElementById('snakeBest').textContent = sBest;
+      spawnFood();
+    }
+    function setSnakeDir(x, y) {
+      if (sDir.x === -x && sDir.y === -y) return;
+      sDir = { x, y };
+    }
+    function spawnFood() {
+      sFood = {
+        x: Math.floor(Math.random() * GRID),
+        y: Math.floor(Math.random() * GRID)
+      };
+    }
+    function updateSnake() {
+      if (activeGame !== 'snake') return;
+      sTimer++;
+      if (sTimer < 8) return;
+      sTimer = 0;
+
+      const head = { x: snake[0].x + sDir.x, y: snake[0].y + sDir.y };
+      if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID || snake.some(s => s.x === head.x && s.y === head.y)) {
+        resetSnake();
+        return;
+      }
+      snake.unshift(head);
+      if (head.x === sFood.x && head.y === sFood.y) {
+        sScore += 10;
+        if (sScore > sBest) {
+          sBest = sScore;
+          localStorage.setItem('xalat_snake_best', sBest);
+        }
+        document.getElementById('snakeScore').textContent = sScore;
+        document.getElementById('snakeBest').textContent = sBest;
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+    }
+    function drawSnake() {
+      if (activeGame !== 'snake') return;
+      sCtx.fillStyle = '#0f172a';
+      sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+
+      sCtx.fillStyle = '#ef4444';
+      sCtx.beginPath();
+      sCtx.arc(sFood.x * CELL + CELL / 2, sFood.y * CELL + CELL / 2, CELL / 2 - 2, 0, Math.PI * 2);
+      sCtx.fill();
+
+      snake.forEach((seg, i) => {
+        sCtx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
+        sCtx.fillRect(seg.x * CELL + 1, seg.y * CELL + 1, CELL - 2, CELL - 2);
+      });
+    }
+
+    function loop() {
+      updateBounce();
+      drawBounce();
+      updateSnake();
+      drawSnake();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
