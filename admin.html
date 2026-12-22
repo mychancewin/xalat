@@ -131,7 +131,7 @@
       <div class="top-header">
         <div>
           <h2>🎛️ بەڕێوەبردنی بزانە و خەڵات وەربگرە</h2>
-          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، پاداشتی ڕۆژانە، بانگهێشت، دڵی سوور، کۆنترۆڵی ON/OFF و Push</small>
+          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، یارییەکان، پاداشتی ڕۆژانە، بانگهێشت، دڵی سوور، کۆنترۆڵی ON/OFF و Push</small>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <div class="online-badge">
@@ -145,6 +145,7 @@
 
       <div class="nav-tabs">
         <button class="nav-btn active" id="navOverview" onclick="switchAdminTab('overview')">📊 گشتی و لۆگ</button>
+        <button class="nav-btn" id="navGames" onclick="switchAdminTab('games')">🕹️ یارییەکان</button>
         <button class="nav-btn" id="navSettings" onclick="switchAdminTab('settings')">⚙️ پاداشت و کۆنترۆڵ (ON/OFF)</button>
         <button class="nav-btn" id="navLevels" onclick="switchAdminTab('levels')">🎮 ئاستەکان و پرسیارەکان</button>
         <button class="nav-btn" id="navSurveys" onclick="switchAdminTab('surveys')">📋 توێژینەوەکان</button>
@@ -261,7 +262,53 @@
         </div>
       </div>
 
-      <!-- تابی نوێی پاداشت و کۆنترۆڵی گشتی (ON/OFF) -->
+      <!-- تابی نوێی یارییەکان -->
+      <div id="tabGames" class="hidden">
+        <div class="card">
+          <h3>🔒 کۆنترۆڵی قفڵکردن و کردنەوەی بەشی یارییەکان</h3>
+          <div class="info-pill-box">
+            💡 لێرە دەتوانیت یەکسەر بەشی یارییەکان (<strong>xalat-games-v3.html</strong>) لای هەموو بەکارهێنەران <strong>قفڵ بکەیت یان بکەیتەوە</strong>.
+          </div>
+          <div class="toggle-row" style="margin-bottom:0;">
+            <div>
+              <label for="gamesSectionToggle">دۆخی بەشی یارییەکان</label>
+              <small id="gamesStatusText">پشکنین...</small>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="btn btn-success btn-sm" onclick="setGamesSectionStatus(true)">🔓 کردنەوە (Open)</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="setGamesSectionStatus(false)">🔒 قفڵکردن (Lock)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">🏆 سکۆری یاریزانەکان (هەمووی پێکەوە - بێ See More)</h3>
+            <span class="badge badge-open" id="gamesPlayersCount">0 یاریزان</span>
+          </div>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+            ڕیزکراوە بەپێی <strong>زۆرترین سکۆر</strong> بۆ ئەوەی ڕاستەوخۆ بزانیت کێ زۆرترین سکۆری تۆمار کردووە و خەڵاتی بۆ بنێریت.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>پلە</th>
+                  <th>یاریزان</th>
+                  <th>ID / مۆبایل</th>
+                  <th>سکۆری تۆمارکراو</th>
+                  <th>دڵی ئێستا ❤️</th>
+                  <th>باڵانسی ناوخۆیی</th>
+                  <th>پێدانی خەڵاتی ڕاستەوخۆ</th>
+                </tr>
+              </thead>
+              <tbody id="gamesLeaderboardTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- تابی پاداشت و کۆنترۆڵی گشتی (ON/OFF) -->
       <div id="tabSettings" class="hidden">
         <div class="grid-2">
           <div class="card">
@@ -594,8 +641,10 @@
       else levelsData = existingLevels;
 
       appSettingsCache = window.XalatClient.getNormalizedSettings(existingSettings);
+      if (typeof appSettingsCache.enableGames === "undefined") appSettingsCache.enableGames = true;
       if (!existingSettings) await DB.set("settings/appSettings", appSettingsCache);
       populateSettingsForm(appSettingsCache);
+      updateGamesStatusUI(appSettingsCache.enableGames !== false);
 
       populateLevelSelect();
       await refreshAllAdminData();
@@ -606,6 +655,26 @@
         try { await refreshAllAdminData(); } finally { isSyncing = false; }
       }, 5000);
       window.addEventListener("beforeunload", () => { if (adminSyncTimer) clearInterval(adminSyncTimer); }, { once: true });
+    }
+
+    function updateGamesStatusUI(isOpen) {
+      const txt = document.getElementById("gamesStatusText");
+      if (!txt) return;
+      txt.innerHTML = isOpen
+        ? `<span style="color:#4ade80; font-weight:bold;">🟢 بەشی یارییەکان کراوەیە لای بەکارهێنەران</span>`
+        : `<span style="color:#f87171; font-weight:bold;">🔒 بەشی یارییەکان قفڵ کراوە (داخراوە)</span>`;
+    }
+
+    async function setGamesSectionStatus(isOpen) {
+      try {
+        await DB.update("settings/appSettings", { enableGames: isOpen });
+        appSettingsCache.enableGames = isOpen;
+        updateGamesStatusUI(isOpen);
+        await DB.addLog("games", isOpen ? "بەشی یارییەکان کرایەوە" : "بەشی یارییەکان قفڵ کرا", "ADMIN", "بەڕێوەبەر");
+        showToast(isOpen ? "بەشی یارییەکان کرایەوە!" : "بەشی یارییەکان قفڵ کرا!", "success");
+      } catch (e) {
+        showToast("هەڵە لە گۆڕینی دۆخی یارییەکان.");
+      }
     }
 
     function populateSettingsForm(s) {
@@ -641,6 +710,7 @@
           enableReferralReward: document.getElementById("setEnableReferral").checked,
           enableHeartPurchase: document.getElementById("setEnableHeartBuy").checked,
           enableHeartTransfer: document.getElementById("setEnableHeartTransfer").checked,
+          enableGames: appSettingsCache.enableGames !== false,
           referralRewardAmount: parseInt(document.getElementById("setRefAmount").value, 10) || 0,
           referralWeeklyCap: parseInt(document.getElementById("setRefWeeklyCap").value, 10) || 20,
           minBalanceToBuyHeart: parseInt(document.getElementById("setMinBalToBuy").value, 10) || 0,
@@ -655,7 +725,7 @@
     }
 
     function switchAdminTab(tabName) {
-      const tabs = ["Overview", "Settings", "Levels", "Surveys", "HeartReqs", "Payments", "Complaints", "Users"];
+      const tabs = ["Overview", "Games", "Settings", "Levels", "Surveys", "HeartReqs", "Payments", "Complaints", "Users"];
       tabs.forEach(t => {
         const navEl = document.getElementById("nav" + t);
         const tabEl = document.getElementById("tab" + t);
@@ -664,6 +734,7 @@
       });
       if (tabName === "payments") { renderPaymentMethodsAdmin(); renderMobileNumbersAdmin(); }
       if (tabName === "levels") { renderLevelsQuickControl(); loadLevelEditor(); updateLevel3SessionBox(); }
+      if (tabName === "games") { refreshAllAdminData(); }
     }
 
     function renderLoadMoreButton(wrapId, key, totalItems) {
@@ -675,10 +746,10 @@
     async function refreshAllAdminData() {
       if (typeof DB === "undefined") return;
       try {
-        const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels, fcmTokensObj] = await Promise.all([
+        const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels, fcmTokensObj, gameScoresObj] = await Promise.all([
           DB.get("users"), DB.get("participations"), DB.get("heartRequests"), DB.get("heartTransfers"), DB.get("logs"),
           DB.get("promoLinks"), DB.get("surveys"), DB.get("surveyResponses"), DB.get("complaints"),
-          DB.get("presence"), DB.get("levels"), DB.get("fcmTokens")
+          DB.get("presence"), DB.get("levels"), DB.get("fcmTokens"), DB.get("gameScores")
         ]);
         if (freshLevels) { levelsData = freshLevels; renderLevelsQuickControl(); }
         const users = Object.values(usersObj || {});
@@ -697,6 +768,7 @@
         document.getElementById("kpiPendingHearts").textContent = heartReqs.filter(r => r.status === "چاوەڕوانە").length;
 
         updateLevel3SessionBox();
+        renderGamesLeaderboard(users, gameScoresObj || {});
         renderPromoLinks(promos);
         renderLogs(logs);
         renderHeartRequests(heartReqs);
@@ -705,6 +777,63 @@
         renderComplaints(complaints);
         renderUsers(users);
       } catch (e) {}
+    }
+
+    function renderGamesLeaderboard(users, gameScoresObj) {
+      const tb = document.getElementById("gamesLeaderboardTable");
+      const countBadge = document.getElementById("gamesPlayersCount");
+      if (!tb) return;
+
+      const list = users.map(u => {
+        const scoreEntry = gameScoresObj[u.phone] || gameScoresObj[u.id] || {};
+        const score = parseInt(u.gameScore || u.snakeHighScore || scoreEntry.score || scoreEntry.highScore || 0, 10) || 0;
+        return { ...u, displayScore: score };
+      }).sort((a, b) => b.displayScore - a.displayScore);
+
+      if (countBadge) countBadge.textContent = `${list.length} یاریزان`;
+
+      if (list.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ یاریزانێک تۆمار نەکراوە</td></tr>';
+        return;
+      }
+
+      const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+      tb.innerHTML = list.map((u, idx) => `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td><strong>${escapeHtml(u.name || "-")}</strong></td>
+          <td><code>${escapeHtml(u.id || "-")}</code><br><small style="color:var(--muted);">${escapeHtml(u.phone || "-")}</small></td>
+          <td><strong style="color:#4ade80; font-size:1rem;">${u.displayScore.toLocaleString()}</strong></td>
+          <td><strong>${Math.min(maxHearts, u.hearts || 0)} ❤️</strong></td>
+          <td><strong>${parseInt(u.balance || 0, 10).toLocaleString()}</strong> دینار</td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${escapeHtml(u.phone)}', 1)">+1 ❤️ دڵ</button>
+              <button class="btn btn-warning btn-sm" onclick="giveGameRewardBalance('${escapeHtml(u.phone)}', 500)">+500 دینار</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function giveGameRewardHeart(phone, delta) {
+      const u = await DB.get(`users/${phone}`);
+      if (!u) return showToast("بەکارهێنەر نەدۆزرایەوە!");
+      const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
+      await DB.update(`users/${phone}`, { hearts: Math.max(0, Math.min(maxHearts, (u.hearts || 0) + delta)) });
+      await DB.addLog("reward", `خەڵاتی یاری (${delta} دڵ) درا بە ${u.name}`, u.id, u.name);
+      showToast(`${delta} دڵی خەڵات درا بە ${u.name}!`, "success");
+      refreshAllAdminData();
+    }
+
+    async function giveGameRewardBalance(phone, amount) {
+      const u = await DB.get(`users/${phone}`);
+      if (!u) return showToast("بەکارهێنەر نەدۆزرایەوە!");
+      const newBal = (parseInt(u.balance || 0, 10) || 0) + amount;
+      await DB.update(`users/${phone}`, { balance: newBal });
+      await DB.addLog("reward", `خەڵاتی یاری (${amount} دینار) درا بە ${u.name}`, u.id, u.name);
+      showToast(`${amount} دیناری خەڵات درا بە ${u.name}!`, "success");
+      refreshAllAdminData();
     }
 
     function escapeHtml(str) { return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }

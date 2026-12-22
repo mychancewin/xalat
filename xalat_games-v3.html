@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>یارییەکانی خەڵات</title>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="config.js?v=15"></script>
+    <script src="script.js?v=15"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -22,6 +26,7 @@
             align-items: center;
             padding: 15px;
         }
+        .hidden { display: none !important; }
         .header {
             width: 100%;
             max-width: 420px;
@@ -35,7 +40,7 @@
             backdrop-filter: blur(8px);
         }
         .header h1 {
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             color: #38bdf8;
         }
         .back-btn {
@@ -44,17 +49,70 @@
             border: none;
             padding: 8px 14px;
             border-radius: 10px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
+            font-weight: 700;
             cursor: pointer;
             text-decoration: none;
             transition: background 0.2s;
         }
-        .back-btn:hover {
-            background: #475569;
+        .back-btn:hover { background: #475569; }
+
+        /* داشبۆردی یارییەکان */
+        .dashboard-view {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .game-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 18px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.2s;
+        }
+        .game-card:active { transform: scale(0.98); }
+        .game-card:hover { border-color: #38bdf8; }
+        .game-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+        .icon-snake { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
+        .icon-ball { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; }
+        .game-info h3 { font-size: 1.05rem; margin-bottom: 4px; color: #fff; }
+        .game-info p { font-size: 0.82rem; color: #94a3b8; }
+
+        .daily-info {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 12px 16px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        /* ڕووکاری یاری */
+        .game-view {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
         .score-board {
             width: 100%;
-            max-width: 420px;
             display: flex;
             justify-content: space-between;
             background: rgba(15, 23, 42, 0.8);
@@ -65,12 +123,8 @@
             font-weight: bold;
             font-size: 1rem;
         }
-        .score-val {
-            color: #22c55e;
-        }
-        .high-score-val {
-            color: #f59e0b;
-        }
+        .score-val { color: #22c55e; }
+        .high-score-val { color: #f59e0b; }
         .game-container {
             position: relative;
             width: 100%;
@@ -82,74 +136,62 @@
             overflow: hidden;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
         }
-        canvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
+        canvas { width: 100%; height: 100%; display: block; }
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(2, 6, 23, 0.85);
+            background: rgba(2, 6, 23, 0.86);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            gap: 15px;
+            gap: 14px;
             text-align: center;
             padding: 20px;
         }
-        .overlay.hidden {
-            display: none;
-        }
-        .overlay h2 {
-            font-size: 1.6rem;
-            color: #f8fafc;
-        }
-        .overlay p {
-            color: #94a3b8;
-            font-size: 0.95rem;
-        }
+        .overlay h2 { font-size: 1.5rem; color: #f8fafc; }
+        .overlay p { color: #94a3b8; font-size: 0.92rem; }
         .start-btn {
             background: #22c55e;
             color: #fff;
             border: none;
-            padding: 12px 30px;
+            padding: 12px 28px;
             border-radius: 12px;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: bold;
             cursor: pointer;
             box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
-            transition: transform 0.1s;
         }
-        .start-btn:active {
-            transform: scale(0.96);
-        }
-        /* کۆنترۆڵی ئاراستەکان بۆ مۆبایل */
-        .controls {
-            margin-top: 18px;
+        .controls-snake {
+            margin-top: 16px;
             display: grid;
             grid-template-columns: repeat(3, 68px);
             grid-template-rows: repeat(2, 68px);
             gap: 10px;
             direction: ltr;
         }
+        .controls-ball {
+            margin-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 340px;
+            gap: 14px;
+            direction: ltr;
+        }
         .ctrl-btn {
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid rgba(255, 255, 255, 0.2);
             color: #fff;
-            font-size: 1.6rem;
+            font-size: 1.5rem;
             border-radius: 16px;
             display: flex;
             justify-content: center;
             align-items: center;
             cursor: pointer;
-            transition: background 0.1s;
+            height: 62px;
         }
-        .ctrl-btn:active {
-            background: #38bdf8;
-            color: #0f172a;
-        }
+        .ctrl-btn:active { background: #38bdf8; color: #0f172a; }
         .ctrl-up { grid-column: 2; grid-row: 1; }
         .ctrl-left { grid-column: 1; grid-row: 2; }
         .ctrl-down { grid-column: 2; grid-row: 2; }
@@ -159,33 +201,130 @@
 <body>
 
     <div class="header">
-        <h1>🐍 یاری کرمەکە (خەڵات)</h1>
-        <a href="index.html" class="back-btn">گەڕانەوە ↩</a>
+        <h1 id="headerTitle">🎮 یارییەکانی خەڵات</h1>
+        <button id="headerBackBtn" class="back-btn" onclick="handleBack()">گەڕانەوە ↩</button>
     </div>
 
-    <div class="score-board">
-        <div>خاڵ: <span id="score" class="score-val">0</span></div>
-        <div>باشترین: <span id="highScore" class="high-score-val">0</span></div>
-    </div>
+    <!-- بەشی داشبۆردی یارییەکان -->
+    <div id="dashboardView" class="dashboard-view">
+        <div class="daily-info">
+            🏆 باشترین سکۆری ئەمڕۆت: <strong id="dashBestScore" style="color:#4ade80;">0</strong>
+            <br><small style="color:#94a3b8;">سکۆرەکان هەموو شەوێک کاتژمێر ١٢:٠٠ سفر دەبنەوە</small>
+        </div>
 
-    <div class="game-container">
-        <canvas id="gameCanvas" width="400" height="400"></canvas>
-        
-        <div id="overlay" class="overlay">
-            <h2 id="overlayTitle">ئامادەیت بۆ یاری؟</h2>
-            <p id="overlayDesc">لە دیوارەکانەوە دەرناچیت و دەسوڕێیتەوە!</p>
-            <button id="startBtn" class="start-btn">دەستپێکردن</button>
+        <div class="game-card" onclick="openGame('snake')">
+            <div class="game-icon icon-snake">🐍</div>
+            <div class="game-info">
+                <h3>یاری مارەکە (Snake)</h3>
+                <p>لە دیوارەکانەوە دەرناچیت و دەسوڕێیتەوە! خاڵ کۆبکەرەوە.</p>
+            </div>
+        </div>
+
+        <div class="game-card" onclick="openGame('ball')">
+            <div class="game-icon icon-ball">🔴</div>
+            <div class="game-info">
+                <h3>یاری تۆپە سوورەکە (Red Ball)</h3>
+                <p>باز بدە، خۆت لە ڕێگرەکان بپارێزە و ئەستێرە کۆبکەرەوە.</p>
+            </div>
         </div>
     </div>
 
-    <div class="controls">
-        <button class="ctrl-btn ctrl-up" onclick="changeDirection('UP')">▲</button>
-        <button class="ctrl-btn ctrl-left" onclick="changeDirection('LEFT')">◀</button>
-        <button class="ctrl-btn ctrl-down" onclick="changeDirection('DOWN')">▼</button>
-        <button class="ctrl-btn ctrl-right" onclick="changeDirection('RIGHT')">▶</button>
+    <!-- بەشی یارییەکان -->
+    <div id="gameView" class="game-view hidden">
+        <div class="score-board">
+            <div>خاڵ: <span id="score" class="score-val">0</span></div>
+            <div>باشترین: <span id="highScore" class="high-score-val">0</span></div>
+        </div>
+
+        <div class="game-container">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div id="overlay" class="overlay">
+                <h2 id="overlayTitle">ئامادەیت بۆ یاری؟</h2>
+                <p id="overlayDesc">دەست پێبکە و زۆرترین خاڵ کۆبکەرەوە!</p>
+                <button id="startBtn" class="start-btn" onclick="startCurrentGame()">دەستپێکردن</button>
+            </div>
+        </div>
+
+        <!-- کۆنترۆڵی یاری مارەکە -->
+        <div id="snakeControls" class="controls-snake hidden">
+            <button class="ctrl-btn ctrl-up" onclick="changeSnakeDir('UP')">▲</button>
+            <button class="ctrl-btn ctrl-left" onclick="changeSnakeDir('LEFT')">◀</button>
+            <button class="ctrl-btn ctrl-down" onclick="changeSnakeDir('DOWN')">▼</button>
+            <button class="ctrl-btn ctrl-right" onclick="changeSnakeDir('RIGHT')">▶</button>
+        </div>
+
+        <!-- کۆنترۆڵی یاری تۆپە سوورەکە -->
+        <div id="ballControls" class="controls-ball hidden">
+            <button class="ctrl-btn" style="flex:1;" ontouchstart="ballKeys.left=true" ontouchend="ballKeys.left=false" onmousedown="ballKeys.left=true" onmouseup="ballKeys.left=false" onmouseleave="ballKeys.left=false">◀</button>
+            <button class="ctrl-btn" style="flex:1.2; background:rgba(239,68,68,0.25); border-color:#ef4444;" onclick="ballJump()">▲ باز</button>
+            <button class="ctrl-btn" style="flex:1;" ontouchstart="ballKeys.right=true" ontouchend="ballKeys.right=false" onmousedown="ballKeys.right=true" onmouseup="ballKeys.right=false" onmouseleave="ballKeys.right=false">▶</button>
+        </div>
     </div>
 
     <script>
+        // --- سیستەمی Firebase و کاتی کوردستان ---
+        function getIraqDateKey() {
+            const now = new Date();
+            const iraqTime = new Date(now.getTime() + (3 * 60 + now.getTimezoneOffset()) * 60000);
+            return `${iraqTime.getFullYear()}-${String(iraqTime.getMonth() + 1).padStart(2, "0")}-${String(iraqTime.getDate()).padStart(2, "0")}`;
+        }
+
+        async function checkGamesLockStatus() {
+            if (typeof DB === "undefined") return true;
+            try {
+                const settings = await DB.get("settings/appSettings");
+                if (settings && settings.enableGames === false) {
+                    document.body.innerHTML = `
+                        <div style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:#262527; color:#fff; padding:20px; text-align:center;">
+                            <div style="background:#302f32; border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:28px; max-width:400px;">
+                                <div style="font-size:3rem; margin-bottom:10px;">🔒</div>
+                                <h2 style="margin-bottom:8px; color:#E47C73;">بەشی یارییەکان داخراوە</h2>
+                                <p style="color:#d1d5db; font-size:0.92rem; line-height:1.6;">لە ئێستادا بەشی یارییەکان لەلایەن بەڕێوەبەرەوە قفڵ کراوە. تکایە دواتر سەردان بکەرەوە.</p>
+                                <a href="index.html" style="display:inline-block; margin-top:16px; background:#D4554C; color:#fff; text-decoration:none; padding:10px 18px; border-radius:10px; font-weight:700;">گەڕانەوە بۆ سەرەتا</a>
+                            </div>
+                        </div>`;
+                    return false;
+                }
+                return true;
+            } catch (e) { return true; }
+        }
+
+        let bestTodayScore = parseInt(localStorage.getItem('xalat_today_best_' + getIraqDateKey()) || 0, 10);
+        document.getElementById('dashBestScore').textContent = bestTodayScore;
+
+        async function saveTodayGameScore(newScore) {
+            const scoreVal = parseInt(newScore, 10) || 0;
+            if (scoreVal <= 0) return;
+
+            const todayKey = getIraqDateKey();
+            if (scoreVal > bestTodayScore) {
+                bestTodayScore = scoreVal;
+                localStorage.setItem('xalat_today_best_' + todayKey, bestTodayScore);
+                document.getElementById('dashBestScore').textContent = bestTodayScore;
+                document.getElementById('highScore').textContent = bestTodayScore;
+            }
+
+            if (typeof DB === "undefined") return;
+            const userPhone = localStorage.getItem("prsyar_user_phone") || (window.currentUser && window.currentUser.phone);
+            const userId = localStorage.getItem("prsyar_user_id") || (window.currentUser && window.currentUser.id) || "";
+            const userName = localStorage.getItem("prsyar_user_name") || (window.currentUser && window.currentUser.name) || "";
+            if (!userPhone) return;
+
+            const path = `gameScores/${todayKey}/${userPhone}`;
+            try {
+                const existing = await DB.get(path);
+                const oldBest = existing ? (parseInt(existing.score || existing.highScore || 0, 10) || 0) : 0;
+                if (scoreVal > oldBest) {
+                    await DB.set(path, { phone: userPhone, id: userId, name: userName, score: scoreVal, highScore: scoreVal, dateKey: todayKey, updatedAt: Date.now() });
+                }
+            } catch (e) {}
+        }
+
+        // --- بەڕێوەبردنی داشبۆرد و گەڕانەوە ---
+        let currentGame = null;
+        let snakeLoop = null;
+        let ballLoop = null;
+
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('score');
@@ -195,190 +334,301 @@
         const overlayDesc = document.getElementById('overlayDesc');
         const startBtn = document.getElementById('startBtn');
 
+        function stopAllGames() {
+            if (snakeLoop) { clearInterval(snakeLoop); snakeLoop = null; }
+            if (ballLoop) { cancelAnimationFrame(ballLoop); ballLoop = null; }
+        }
+
+        function handleBack() {
+            if (currentGame) {
+                // ئەگەر لە ناو یاریدا بێت، دەگەڕێتەوە بۆ داشبۆردی یارییەکان
+                stopAllGames();
+                currentGame = null;
+                document.getElementById('gameView').classList.add('hidden');
+                document.getElementById('dashboardView').classList.remove('hidden');
+                document.getElementById('headerTitle').textContent = '🎮 یارییەکانی خەڵات';
+                document.getElementById('headerBackBtn').textContent = 'گەڕانەوە ↩';
+            } else {
+                // ئەگەر لە داشبۆردی یارییەکان بێت، دەگەڕێتەوە بۆ index.html
+                window.location.href = 'index.html';
+            }
+        }
+
+        function openGame(game) {
+            stopAllGames();
+            currentGame = game;
+            document.getElementById('dashboardView').classList.add('hidden');
+            document.getElementById('gameView').classList.remove('hidden');
+            document.getElementById('headerBackBtn').textContent = '↩ داشبۆردی یاری';
+            scoreEl.textContent = '0';
+            highScoreEl.textContent = bestTodayScore;
+            overlay.classList.remove('hidden');
+            startBtn.textContent = 'دەستپێکردن';
+
+            if (game === 'snake') {
+                document.getElementById('headerTitle').textContent = '🐍 یاری مارەکە';
+                document.getElementById('snakeControls').classList.remove('hidden');
+                document.getElementById('ballControls').classList.add('hidden');
+                overlayTitle.textContent = 'یاری مارەکە';
+                overlayDesc.textContent = 'لە دیوارەکانەوە دەرناچیت و دەسوڕێیتەوە!';
+                ctx.fillStyle = '#020617';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                document.getElementById('headerTitle').textContent = '🔴 تۆپە سوورەکە';
+                document.getElementById('snakeControls').classList.add('hidden');
+                document.getElementById('ballControls').classList.remove('hidden');
+                overlayTitle.textContent = 'تۆپە سوورەکە';
+                overlayDesc.textContent = 'ئەستێرەکان کۆبکەرەوە و لە ڕێگرەکان خۆت بپارێزە!';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function startCurrentGame() {
+            overlay.classList.add('hidden');
+            if (currentGame === 'snake') initSnake();
+            if (currentGame === 'ball') initBall();
+        }
+
+        // ==================== ١. یاری مارەکە (Snake) ====================
         const gridSize = 20;
         const tileCount = canvas.width / gridSize;
+        let snake = [], food = { x: 10, y: 10 }, dx = 1, dy = 0, nextDx = 1, nextDy = 0, score = 0, speed = 130;
 
-        let snake = [];
-        let food = { x: 10, y: 10 };
-        let dx = 0;
-        let dy = 0;
-        let nextDx = 0;
-        let nextDy = 0;
-        let score = 0;
-        let highScore = localStorage.getItem('xalat_snake_highscore') || 0;
-        let gameLoop = null;
-        let speed = 130;
-
-        highScoreEl.textContent = highScore;
-
-        function initGame() {
-            snake = [
-                { x: 10, y: 10 },
-                { x: 9, y: 10 },
-                { x: 8, y: 10 }
-            ];
-            dx = 1;
-            dy = 0;
-            nextDx = 1;
-            nextDy = 0;
-            score = 0;
+        function initSnake() {
+            stopAllGames();
+            snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+            dx = 1; dy = 0; nextDx = 1; nextDy = 0; score = 0; speed = 130;
             scoreEl.textContent = score;
-            speed = 130;
             spawnFood();
-            overlay.classList.add('hidden');
-            
-            if (gameLoop) clearInterval(gameLoop);
-            gameLoop = setInterval(update, speed);
+            snakeLoop = setInterval(updateSnake, speed);
         }
 
         function spawnFood() {
             food.x = Math.floor(Math.random() * tileCount);
             food.y = Math.floor(Math.random() * tileCount);
-            // دڵنیابوونەوە لەوەی خواردنەکە لەسەر لەشی کرمەکە دروست نابێت
-            for (let part of snake) {
-                if (part.x === food.x && part.y === food.y) {
-                    spawnFood();
-                    return;
-                }
-            }
+            if (snake.some(p => p.x === food.x && p.y === food.y)) spawnFood();
         }
 
-        function update() {
-            dx = nextDx;
-            dy = nextDy;
-
+        function updateSnake() {
+            dx = nextDx; dy = nextDy;
             let head = { x: snake[0].x + dx, y: snake[0].y + dy };
-
-            // --- تێپەڕین بەناو دیوارەکاندا (Wrap-around) ---
             if (head.x < 0) head.x = tileCount - 1;
             if (head.x >= tileCount) head.x = 0;
             if (head.y < 0) head.y = tileCount - 1;
             if (head.y >= tileCount) head.y = 0;
 
-            // پشکنینی پێکدادان لەگەڵ لەشی خۆی
-            for (let i = 0; i < snake.length; i++) {
-                if (head.x === snake[i].x && head.y === snake[i].y) {
-                    gameOver();
-                    return;
-                }
+            if (snake.some(p => p.x === head.x && p.y === head.y)) {
+                endGame(score);
+                return;
             }
-
             snake.unshift(head);
-
-            // ئەگەر خواردنەکەی خوارد
             if (head.x === food.x && head.y === food.y) {
                 score += 10;
                 scoreEl.textContent = score;
-                if (score > highScore) {
-                    highScore = score;
-                    highScoreEl.textContent = highScore;
-                    localStorage.setItem('xalat_snake_highscore', highScore);
-                }
                 spawnFood();
-                // کەمێک خێراکردنی یارییەکە لەگەڵ زیادبوونی خاڵ
-                if (speed > 70) {
-                    speed -= 2;
-                    clearInterval(gameLoop);
-                    gameLoop = setInterval(update, speed);
-                }
+                if (speed > 70) { speed -= 2; clearInterval(snakeLoop); snakeLoop = setInterval(updateSnake, speed); }
             } else {
                 snake.pop();
             }
-
-            draw();
+            drawSnake();
         }
 
-        function draw() {
-            // پاشبنەمای یاری
+        function drawSnake() {
             ctx.fillStyle = '#020617';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // هێڵە ناسکەکانی چوارچێوەکە
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255,255,255,0.04)';
             for (let i = 0; i < tileCount; i++) {
-                ctx.beginPath();
-                ctx.moveTo(i * gridSize, 0);
-                ctx.lineTo(i * gridSize, canvas.height);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(0, i * gridSize);
-                ctx.lineTo(canvas.width, i * gridSize);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize); ctx.stroke();
             }
-
-            // کێشانی خواردن
             ctx.fillStyle = '#ef4444';
             ctx.beginPath();
-            ctx.arc(
-                food.x * gridSize + gridSize / 2,
-                food.y * gridSize + gridSize / 2,
-                gridSize / 2 - 2,
-                0,
-                Math.PI * 2
-            );
+            ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2 - 2, 0, Math.PI * 2);
             ctx.fill();
-
-            // کێشانی کرمەکە
-            snake.forEach((part, index) => {
-                ctx.fillStyle = index === 0 ? '#4ade80' : '#22c55e';
+            snake.forEach((p, i) => {
+                ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
                 ctx.beginPath();
-                ctx.roundRect(
-                    part.x * gridSize + 1,
-                    part.y * gridSize + 1,
-                    gridSize - 2,
-                    gridSize - 2,
-                    index === 0 ? 6 : 4
-                );
+                ctx.roundRect(p.x * gridSize + 1, p.y * gridSize + 1, gridSize - 2, gridSize - 2, i === 0 ? 6 : 4);
                 ctx.fill();
             });
         }
 
-        function gameOver() {
-            clearInterval(gameLoop);
-            overlayTitle.textContent = 'یاری تەواو بوو!';
-            overlayDesc.textContent = `خاڵەکانت: ${score}`;
-            startBtn.textContent = 'دووبارە یاریکردنەوە';
-            overlay.classList.remove('hidden');
-        }
-
-        function changeDirection(dir) {
+        function changeSnakeDir(dir) {
             if (dir === 'UP' && dy === 0) { nextDx = 0; nextDy = -1; }
             if (dir === 'DOWN' && dy === 0) { nextDx = 0; nextDy = 1; }
             if (dir === 'LEFT' && dx === 0) { nextDx = -1; nextDy = 0; }
             if (dir === 'RIGHT' && dx === 0) { nextDx = 1; nextDy = 0; }
         }
 
-        // کۆنترۆڵکردن بە کیبۆرد
+        // ==================== ٢. یاری تۆپە سوورەکە (Red Ball) ====================
+        let ball = { x: 80, y: 200, r: 16, vx: 0, vy: 0, onGround: false };
+        let ballKeys = { left: false, right: false };
+        let obstacles = [];
+        let stars = [];
+        let ballScore = 0;
+        let frameCount = 0;
+
+        function initBall() {
+            stopAllGames();
+            ball = { x: 80, y: 300, r: 16, vx: 0, vy: 0, onGround: false };
+            obstacles = [];
+            stars = [];
+            ballScore = 0;
+            frameCount = 0;
+            scoreEl.textContent = ballScore;
+            updateBall();
+        }
+
+        function ballJump() {
+            if (currentGame === 'ball' && ball.onGround) {
+                ball.vy = -12.5;
+                ball.onGround = false;
+            }
+        }
+
+        function updateBall() {
+            frameCount++;
+            // جوڵەی چەپ و ڕاست
+            if (ballKeys.left) ball.vx = -4.5;
+            else if (ballKeys.right) ball.vx = 4.5;
+            else ball.vx *= 0.85;
+
+            ball.x += ball.vx;
+            ball.vy += 0.6; // هێزی کێشکردن
+            ball.y += ball.vy;
+
+            // سنووری شاشە
+            if (ball.x - ball.r < 0) ball.x = ball.r;
+            if (ball.x + ball.r > canvas.width) ball.x = canvas.width - ball.r;
+
+            const groundY = canvas.height - 40;
+            if (ball.y + ball.r >= groundY) {
+                ball.y = groundY - ball.r;
+                ball.vy = 0;
+                ball.onGround = true;
+            }
+
+            // دروستکردنی ڕێگر و ئەستێرە
+            if (frameCount % 95 === 0) {
+                const h = 30 + Math.random() * 45;
+                obstacles.push({ x: canvas.width, y: groundY - h, w: 26, h: h });
+            }
+            if (frameCount % 65 === 0) {
+                stars.push({ x: canvas.width, y: groundY - 40 - Math.random() * 110, r: 10 });
+            }
+
+            // جوڵە و پشکنینی ڕێگرەکان
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const o = obstacles[i];
+                o.x -= 3.5;
+                if (ball.x + ball.r - 4 > o.x && ball.x - ball.r + 4 < o.x + o.w && ball.y + ball.r - 4 > o.y) {
+                    endGame(ballScore);
+                    return;
+                }
+                if (o.x + o.w < 0) obstacles.splice(i, 1);
+            }
+
+            // کۆکردنەوەی ئەستێرەکان
+            for (let i = stars.length - 1; i >= 0; i--) {
+                const s = stars[i];
+                s.x -= 3.5;
+                const dist = Math.hypot(ball.x - s.x, ball.y - s.y);
+                if (dist < ball.r + s.r) {
+                    ballScore += 10;
+                    scoreEl.textContent = ballScore;
+                    stars.splice(i, 1);
+                } else if (s.x + s.r < 0) {
+                    stars.splice(i, 1);
+                }
+            }
+
+            drawBall(groundY);
+            ballLoop = requestAnimationFrame(updateBall);
+        }
+
+        function drawBall(groundY) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // زەوی
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(0, groundY, canvas.width, 6);
+
+            // ئەستێرەکان
+            ctx.fillStyle = '#facc15';
+            stars.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // ڕێگرەکان
+            ctx.fillStyle = '#64748b';
+            obstacles.forEach(o => {
+                ctx.fillRect(o.x, o.y, o.w, o.h);
+            });
+
+            // تۆپە سوورەکە
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.beginPath();
+            ctx.arc(ball.x - 5, ball.y - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function endGame(finalScore) {
+            stopAllGames();
+            saveTodayGameScore(finalScore);
+            overlayTitle.textContent = 'یاری تەواو بوو!';
+            overlayDesc.textContent = `خاڵەکانت: ${finalScore}`;
+            startBtn.textContent = 'دووبارە یاریکردنەوە';
+            overlay.classList.remove('hidden');
+        }
+
+        // کۆنترۆڵی کیبۆرد بۆ هەردوو یارییەکە
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowUp' || e.key === 'w') changeDirection('UP');
-            if (e.key === 'ArrowDown' || e.key === 's') changeDirection('DOWN');
-            if (e.key === 'ArrowLeft' || e.key === 'a') changeDirection('LEFT');
-            if (e.key === 'ArrowRight' || e.key === 'd') changeDirection('RIGHT');
+            if (currentGame === 'snake') {
+                if (e.key === 'ArrowUp' || e.key === 'w') changeSnakeDir('UP');
+                if (e.key === 'ArrowDown' || e.key === 's') changeSnakeDir('DOWN');
+                if (e.key === 'ArrowLeft' || e.key === 'a') changeSnakeDir('LEFT');
+                if (e.key === 'ArrowRight' || e.key === 'd') changeSnakeDir('RIGHT');
+            } else if (currentGame === 'ball') {
+                if (e.key === 'ArrowLeft' || e.key === 'a') ballKeys.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd') ballKeys.right = true;
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') ballJump();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') ballKeys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') ballKeys.right = false;
         });
 
-        // کۆنترۆڵکردن بە دەست (Swipe) لەسەر شاشەی مۆبایل
-        let touchStartX = 0;
-        let touchStartY = 0;
+        // Swipe بۆ مارەکە
+        let touchStartX = 0, touchStartY = 0;
         canvas.addEventListener('touchstart', (e) => {
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
         }, { passive: true });
-
         canvas.addEventListener('touchend', (e) => {
+            if (currentGame !== 'snake') return;
             const diffX = e.changedTouches[0].clientX - touchStartX;
             const diffY = e.changedTouches[0].clientY - touchStartY;
             if (Math.abs(diffX) > Math.abs(diffY)) {
-                if (diffX > 25) changeDirection('RIGHT');
-                else if (diffX < -25) changeDirection('LEFT');
+                if (diffX > 25) changeSnakeDir('RIGHT');
+                else if (diffX < -25) changeSnakeDir('LEFT');
             } else {
-                if (diffY > 25) changeDirection('DOWN');
-                else if (diffY < -25) changeDirection('UP');
+                if (diffY > 25) changeSnakeDir('DOWN');
+                else if (diffY < -25) changeSnakeDir('UP');
             }
         }, { passive: true });
 
-        startBtn.addEventListener('click', initGame);
-        draw();
+        window.addEventListener('DOMContentLoaded', checkGamesLockStatus);
     </script>
 </body>
 </html>
