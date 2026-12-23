@@ -1057,27 +1057,50 @@
         await verifyServerOtp(reg.phone, code, "register");
         await loadAppSettings();
         const newId = await generateUserId(reg.gender, reg.birthYear);
-        const newUser = { id: newId, name: reg.name, email: reg.email, phone: reg.phone, city: reg.city, education: reg.education, gender: reg.gender, birthYear: reg.birthYear, pin: reg.pin, avatar: reg.gender === "female" ? "avatar5" : "avatar1", hearts: 0, balance: 0, referralCount: 0, weeklyReferralCount: 0, referralWeekId: window.XalatClient.getWeekId(), referredBy: reg.referralCode || "", profileCompleted: false, phoneVerified: true, createdAt: Date.now() };
+        const rawRef = (reg.referralCode || localStorage.getItem("prsyar_pending_ref") || "").trim();
+        const cleanRef = rawRef.toLowerCase();
+
+        const newUser = {
+          id: newId, name: reg.name, email: reg.email, phone: reg.phone,
+          city: reg.city, education: reg.education, gender: reg.gender,
+          birthYear: reg.birthYear, pin: reg.pin,
+          avatar: reg.gender === "female" ? "avatar5" : "avatar1",
+          hearts: 0, balance: 0, referralCount: 0, weeklyReferralCount: 0,
+          referralWeekId: window.XalatClient.getWeekId(),
+          referredBy: rawRef, profileCompleted: false, phoneVerified: true,
+          createdAt: Date.now()
+        };
         await DB.set(`users/${reg.phone}`, newUser);
 
-        if (appSettings.enableReferralReward && reg.referralCode && reg.referralCode.toLowerCase() !== newId.toLowerCase()) {
-          const allUsers = (await DB.get("users")) || {};
-          const currentWeekId = window.XalatClient.getWeekId();
-          for (const [k, u] of Object.entries(allUsers)) {
-            if (u && u.id && u.id.toLowerCase() === reg.referralCode.toLowerCase() && k !== reg.phone) {
-              const curWeeklyRefs = (u.referralWeekId === currentWeekId) ? parseInt(u.weeklyReferralCount || 0, 10) : 0;
-              if (curWeeklyRefs < appSettings.referralWeeklyCap) {
-                await DB.update(`users/${k}`, {
-                  balance: parseInt(u.balance || 0, 10) + appSettings.referralRewardAmount,
-                  referralCount: parseInt(u.referralCount || 0, 10) + 1,
-                  weeklyReferralCount: curWeeklyRefs + 1,
-                  referralWeekId: currentWeekId
-                });
+        // زیادکردنی باڵانس بۆ ئەو کەسەی بانگهێشتی (Invite) ناردووە
+        if (cleanRef && cleanRef !== newId.toLowerCase()) {
+          const rewardAmt = (appSettings && appSettings.referralRewardAmount > 0) ? parseInt(appSettings.referralRewardAmount, 10) : 250;
+          const weeklyCap = (appSettings && appSettings.referralWeeklyCap > 0) ? parseInt(appSettings.referralWeeklyCap, 10) : 20;
+          const enabled = (!appSettings || appSettings.enableReferralReward !== false);
+
+          if (enabled) {
+            const allUsers = (await DB.get("users")) || {};
+            const currentWeekId = window.XalatClient.getWeekId();
+            for (const [k, u] of Object.entries(allUsers)) {
+              if (!u || k === reg.phone) continue;
+              const uId = String(u.id || "").trim().toLowerCase();
+              const uPhone = String(u.phone || "").trim();
+              if (uId === cleanRef || uPhone === cleanRef) {
+                const curWeeklyRefs = (u.referralWeekId === currentWeekId) ? parseInt(u.weeklyReferralCount || 0, 10) : 0;
+                if (curWeeklyRefs < weeklyCap) {
+                  await DB.update(`users/${k}`, {
+                    balance: parseInt(u.balance || 0, 10) + rewardAmt,
+                    referralCount: parseInt(u.referralCount || 0, 10) + 1,
+                    weeklyReferralCount: curWeeklyRefs + 1,
+                    referralWeekId: currentWeekId
+                  });
+                }
+                break;
               }
-              break;
             }
           }
         }
+
         localStorage.removeItem("prsyar_pending_ref");
         pendingRegistrationData = null; currentUserKey = reg.phone; currentUser = newUser;
         localStorage.setItem("prsyar_current_user_key", reg.phone);
