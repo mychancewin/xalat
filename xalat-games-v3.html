@@ -56,7 +56,6 @@
         }
         .back-btn:hover { background: #475569; }
 
-        /* داشبۆردی یارییەکان */
         .dashboard-view {
             width: 100%;
             max-width: 420px;
@@ -102,7 +101,6 @@
         .game-info h3 { font-size: 1.05rem; margin-bottom: 4px; color: #fff; }
         .game-info p { font-size: 0.82rem; color: #94a3b8; }
 
-        /* ڕووکاری یاری */
         .game-view {
             width: 100%;
             max-width: 420px;
@@ -127,6 +125,18 @@
         .high-score-val { color: #f59e0b; }
         .level-val { color: #38bdf8; }
         .time-val { color: #f43f5e; }
+        .puzzle-title-bar {
+            width: 100%;
+            text-align: center;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
         .game-container {
             position: relative;
             width: 100%;
@@ -181,7 +191,6 @@
             gap: 10px;
             direction: ltr;
         }
-        /* دوگمەی بازدان لە لای چەپ، هەردوو ئاراستەکە لە لای ڕاست */
         .controls-ball {
             margin-top: 16px;
             display: flex;
@@ -233,7 +242,6 @@
         <button id="headerBackBtn" class="back-btn" onclick="handleBack()">گەڕانەوە ↩</button>
     </div>
 
-    <!-- بەشی داشبۆردی یارییەکان -->
     <div id="dashboardView" class="dashboard-view">
         <div class="daily-info">
             🏆 باشترین سکۆری ئەمڕۆت: <strong id="dashBestScore" style="color:#4ade80;">0</strong>
@@ -252,7 +260,7 @@
             <div class="game-icon icon-puzzle">🧩</div>
             <div class="game-info">
                 <h3>یاری ڕێکخستنەوەی وێنە (پازڵی ددانەدار)</h3>
-                <p>٨ قۆناغ بە کاتی دیاریکراو! پارچە ددانەدارەکان بخەرە ناو یەک.</p>
+                <p>٨ قۆناغ بە کاتی دیاریکراو! وێنەی کەسایەتی، هونەرمەند و شوێنە گرنگەکان.</p>
             </div>
         </div>
 
@@ -265,7 +273,6 @@
         </div>
     </div>
 
-    <!-- بەشی یارییەکان -->
     <div id="gameView" class="game-view hidden">
         <div class="score-board">
             <div>خاڵ: <span id="score" class="score-val">0</span></div>
@@ -273,6 +280,7 @@
             <div id="timeBoard" class="hidden">کات: <span id="timeLeft" class="time-val">60</span>s</div>
             <div id="bestBoard">باشترین: <span id="highScore" class="high-score-val">0</span></div>
         </div>
+        <div id="puzzleTitleBar" class="puzzle-title-bar hidden"></div>
 
         <div class="game-container">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
@@ -284,7 +292,6 @@
             </div>
         </div>
 
-        <!-- کۆنترۆڵی یاری مارەکە -->
         <div id="snakeControls" class="controls-snake hidden">
             <button class="ctrl-btn ctrl-up" onclick="changeSnakeDir('UP')">▲</button>
             <button class="ctrl-btn ctrl-left" onclick="changeSnakeDir('LEFT')">◀</button>
@@ -292,7 +299,6 @@
             <button class="ctrl-btn ctrl-right" onclick="changeSnakeDir('RIGHT')">▶</button>
         </div>
 
-        <!-- کۆنترۆڵی یاری تۆپە سوورەکەی نۆکیا: بازدان لای چەپ، هەردوو ئاراستەکە لای ڕاست -->
         <div id="ballControls" class="controls-ball hidden">
             <button type="button" id="btnBallJump" class="ctrl-btn ctrl-jump" style="flex:1; background:rgba(239,68,68,0.28); border-color:#ef4444;">▲ باز</button>
             <div class="dir-group">
@@ -303,11 +309,23 @@
     </div>
 
     <script>
-        // --- سیستەمی Firebase و کاتی کوردستان ---
         function getIraqDateKey() {
             const now = new Date();
             const iraqTime = new Date(now.getTime() + (3 * 60 + now.getTimezoneOffset()) * 60000);
             return `${iraqTime.getFullYear()}-${String(iraqTime.getMonth() + 1).padStart(2, "0")}-${String(iraqTime.getDate()).padStart(2, "0")}`;
+        }
+
+        let remotePuzzleImages = [];
+        async function loadRemotePuzzleImages() {
+            if (typeof DB === "undefined") return;
+            try {
+                const obj = await DB.get("puzzleImages");
+                if (obj && typeof obj === "object") {
+                    remotePuzzleImages = Object.values(obj)
+                        .filter(x => x && x.image)
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                }
+            } catch (e) {}
         }
 
         async function checkGamesLockStatus() {
@@ -361,7 +379,6 @@
             } catch (e) {}
         }
 
-        // --- بەڕێوەبردنی داشبۆرد و گەڕانەوە ---
         let currentGame = null;
         let snakeLoop = null;
         let bounceLoop = null;
@@ -372,6 +389,7 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const puzzleBoardEl = document.getElementById('puzzleBoard');
+        const puzzleTitleBar = document.getElementById('puzzleTitleBar');
         const scoreEl = document.getElementById('score');
         const highScoreEl = document.getElementById('highScore');
         const levelBoard = document.getElementById('levelBoard');
@@ -401,6 +419,7 @@
                 currentGame = null;
                 document.getElementById('gameView').classList.add('hidden');
                 document.getElementById('dashboardView').classList.remove('hidden');
+                puzzleTitleBar.classList.add('hidden');
                 document.getElementById('headerTitle').textContent = '🎮 یارییەکانی خەڵات';
                 document.getElementById('headerBackBtn').textContent = 'گەڕانەوە ↩';
             } else {
@@ -408,7 +427,7 @@
             }
         }
 
-        function openGame(game) {
+        async function openGame(game) {
             stopAllGames();
             currentGame = game;
             bounceRetrySameLevel = false;
@@ -426,6 +445,7 @@
 
             canvas.classList.toggle('hidden', game === 'puzzle');
             puzzleBoardEl.classList.toggle('hidden', game !== 'puzzle');
+            puzzleTitleBar.classList.add('hidden');
             document.getElementById('snakeControls').classList.toggle('hidden', game !== 'snake');
             document.getElementById('ballControls').classList.toggle('hidden', game !== 'bounce');
             levelBoard.classList.toggle('hidden', game === 'snake');
@@ -451,6 +471,7 @@
                 document.getElementById('headerTitle').textContent = '🧩 پازڵی ددانەدار';
                 overlayTitle.textContent = 'یاری پازڵ (٨ قۆناغ)';
                 overlayDesc.textContent = 'کرتە لە دوو پارچە بکە بۆ گۆڕینەوەی شوێنەکانیان پێش تەواوبوونی کات!';
+                await loadRemotePuzzleImages();
             }
         }
 
@@ -467,7 +488,7 @@
             }
         }
 
-        // ==================== ١. یاری پازڵی ددانەدار / Jigsaw (٨ قۆناغ بە کاتی دیاریکراو) ====================
+        // ==================== ١. یاری پازڵی ددانەدار / Jigsaw ====================
         const PUZZLE_LEVELS = [
             { grid: 3, time: 65, colors: ['#ef4444', '#f59e0b', '#fbbf24'], icon: '🏆', title: 'جامی خەڵات' },
             { grid: 3, time: 55, colors: ['#3b82f6', '#06b6d4', '#10b981'], icon: '🌟', title: 'ئەستێرە' },
@@ -518,6 +539,25 @@
             g.font = 'bold 26px sans-serif';
             g.fillText(`XALAT - ${pLevelIdx + 1}/8`, 200, 36);
             return c;
+        }
+
+        function loadImageToSquareCanvas(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 400; c.height = 400;
+                    const g = c.getContext('2d');
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    g.drawImage(img, sx, sy, minSide, minSide, 0, 0, 400, 400);
+                    resolve(c);
+                };
+                img.onerror = () => reject(new Error("Image load failed"));
+                img.src = src;
+            });
         }
 
         function generateJigsawTabs(grid) {
@@ -597,7 +637,7 @@
             return { url: pc.toDataURL('image/png'), padRatio: pad / tileW };
         }
 
-        function initPuzzle(levelIdx, keepScore) {
+        async function initPuzzle(levelIdx, keepScore) {
             stopAllGames();
             pLevelIdx = levelIdx;
             pLevelStartScore = keepScore;
@@ -606,7 +646,26 @@
             const cfg = PUZZLE_LEVELS[pLevelIdx];
             const total = cfg.grid * cfg.grid;
             pTimeLeft = cfg.time;
-            pCurrentImgCanvas = makePuzzleArtCanvas(cfg);
+
+            if (remotePuzzleImages.length === 0) await loadRemotePuzzleImages();
+
+            const remoteItem = remotePuzzleImages.length > 0 ? remotePuzzleImages[pLevelIdx % remotePuzzleImages.length] : null;
+            if (remoteItem && remoteItem.image) {
+                try {
+                    pCurrentImgCanvas = await loadImageToSquareCanvas(remoteItem.image);
+                    puzzleTitleBar.textContent = `🧩 ${remoteItem.title || cfg.title}${remoteItem.category ? ' • ' + remoteItem.category : ''}`;
+                    puzzleTitleBar.classList.remove('hidden');
+                } catch (e) {
+                    pCurrentImgCanvas = makePuzzleArtCanvas(cfg);
+                    puzzleTitleBar.textContent = `🧩 ${cfg.title}`;
+                    puzzleTitleBar.classList.remove('hidden');
+                }
+            } else {
+                pCurrentImgCanvas = makePuzzleArtCanvas(cfg);
+                puzzleTitleBar.textContent = `🧩 ${cfg.title}`;
+                puzzleTitleBar.classList.remove('hidden');
+            }
+
             generateJigsawTabs(cfg.grid);
 
             levelNumEl.textContent = pLevelIdx + 1;
@@ -928,7 +987,10 @@
             else { if (diffY > 25) changeSnakeDir('DOWN'); else if (diffY < -25) changeSnakeDir('UP'); }
         }, { passive: true });
 
-        window.addEventListener('DOMContentLoaded', checkGamesLockStatus);
+        window.addEventListener('DOMContentLoaded', async () => {
+            await checkGamesLockStatus();
+            await loadRemotePuzzleImages();
+        });
     </script>
 </body>
 </html>

@@ -112,6 +112,18 @@
       padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: #dbeafe;
     }
     .push-toggle-box input[type="checkbox"] { width: auto; accent-color: var(--primary); }
+    .puzzle-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 14px;
+    }
+    .puzzle-item-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px; text-align: center;
+    }
+    .puzzle-item-card img {
+      width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .puzzle-item-card .p-title { font-weight: 700; font-size: 0.88rem; color: #fff; }
+    .puzzle-item-card .p-cat { font-size: 0.75rem; color: var(--accent); }
   </style>
 </head>
 <body>
@@ -262,7 +274,7 @@
         </div>
       </div>
 
-      <!-- تابی نوێی یارییەکان -->
+      <!-- تابی یارییەکان -->
       <div id="tabGames" class="hidden">
         <div class="card">
           <h3>🔒 کۆنترۆڵی قفڵکردن و کردنەوەی بەشی یارییەکان</h3>
@@ -274,11 +286,51 @@
               <label for="gamesSectionToggle">دۆخی بەشی یارییەکان</label>
               <small id="gamesStatusText">پشکنین...</small>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <button type="button" class="btn btn-success btn-sm" onclick="setGamesSectionStatus(true)">🔓 کردنەوە (Open)</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="setGamesSectionStatus(false)">🔒 قفڵکردن (Lock)</button>
             </div>
           </div>
+        </div>
+
+        <!-- بەشی نوێی زیادکردنی وێنەی پەزڵ -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">🧩 بەڕێوەبردنی وێنەکانی یاری پەزڵ (کەسایەتی، هونەرمەند، شوێنە گرنگەکان)</h3>
+            <span class="badge badge-open" id="puzzleImagesCount">0 وێنە</span>
+          </div>
+          <div class="info-pill-box">
+            💡 هەر وێنەیەک لێرە زیادی بکەیت (لە مۆبایل/کۆمپیوتەرەوە یان بە لینکی URL)، ڕاستەوخۆ دەچێتە ناو <strong>Firebase</strong> و لای یاریزانەکان لەناو یاریی پەزڵدا دەردەکەوێت. وێنەکە خۆی دەبڕدرێت و دەکرێتە چوارگۆشەی $400 \times 400$ پیکسڵ تا خێرا بێتەوە و شێوەی تێک نەچێت.
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>ناوی پەزڵ / کەسایەتی / شوێن *</label>
+              <input type="text" id="puzzleImgTitle" placeholder="بۆ نموونە: قەڵای هەولێر" />
+            </div>
+            <div class="form-group">
+              <label>پۆلێن (Category)</label>
+              <select id="puzzleImgCategory">
+                <option value="شوێنە گرنگەکان">شوێنە گرنگەکان</option>
+                <option value="کەسایەتی">کەسایەتی</option>
+                <option value="هونەرمەند">هونەرمەند</option>
+                <option value="گشتی">گشتی</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>هەڵبژاردنی وێنە لە مۆبایل / کۆمپیوتەر</label>
+              <input type="file" id="puzzleImgFile" accept="image/*" />
+            </div>
+            <div class="form-group">
+              <label>یان لینکی وێنە (Image URL - ئارەزوومەندانە)</label>
+              <input type="url" id="puzzleImgUrl" placeholder="https://..." dir="ltr" style="text-align:left;" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-success" id="btnAddPuzzleImg" onclick="addPuzzleImage()">➕ زیادکردنی وێنە بۆ پەزڵ</button>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+          <div id="puzzleImagesList" class="puzzle-grid"></div>
         </div>
 
         <div class="card">
@@ -677,6 +729,103 @@
       }
     }
 
+    // ==================== بەڕێوەبردنی وێنەکانی پەزڵ ====================
+    function compressPuzzleImage(file, size = 400) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Read error"));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Image load error"));
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = size;
+            c.height = size;
+            const g = c.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            g.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(c.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addPuzzleImage() {
+      const title = document.getElementById("puzzleImgTitle").value.trim();
+      const category = document.getElementById("puzzleImgCategory").value;
+      const fileInput = document.getElementById("puzzleImgFile");
+      const urlInput = document.getElementById("puzzleImgUrl").value.trim();
+      const btn = document.getElementById("btnAddPuzzleImg");
+
+      if (!title) return showToast("تکایە ناوی پەزڵ / کەسایەتی / شوێنەکە بنووسە.");
+      if ((!fileInput.files || !fileInput.files[0]) && !urlInput) {
+        return showToast("تکایە وێنەیەک هەڵبژێرە یان لینکی وێنەکە دابنێ.");
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ پاشەکەوتکردن...";
+      try {
+        let imageData = "";
+        if (fileInput.files && fileInput.files[0]) {
+          imageData = await compressPuzzleImage(fileInput.files[0], 400);
+        } else {
+          imageData = urlInput;
+        }
+        const id = "pimg_" + Date.now();
+        await DB.set(`puzzleImages/${id}`, {
+          id,
+          title,
+          category,
+          image: imageData,
+          timestamp: Date.now()
+        });
+        document.getElementById("puzzleImgTitle").value = "";
+        document.getElementById("puzzleImgUrl").value = "";
+        fileInput.value = "";
+        await DB.addLog("puzzle", `وێنەی نوێ بۆ پەزڵ زیادکرا: ${title}`, "ADMIN", "بەڕێوەبەر");
+        showToast("وێنەکە بە سەرکەوتوویی بۆ پەزڵ زیادکرا!", "success");
+        await refreshPuzzleImages();
+      } catch (e) {
+        showToast("هەڵە لە زیادکردنی وێنەی پەزڵ.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "➕ زیادکردنی وێنە بۆ پەزڵ";
+      }
+    }
+
+    async function refreshPuzzleImages() {
+      const wrap = document.getElementById("puzzleImagesList");
+      const countBadge = document.getElementById("puzzleImagesCount");
+      if (!wrap || typeof DB === "undefined") return;
+      try {
+        const obj = await DB.get("puzzleImages");
+        const list = Object.values(obj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        if (countBadge) countBadge.textContent = `${list.length} وێنە`;
+        if (list.length === 0) {
+          wrap.innerHTML = '<div class="empty" style="grid-column:1/-1;">هیچ وێنەیەک زیاد نەکراوە. لێرەوە وێنە زیاد بکە بۆ ئەوەی لە یاری پەزڵ دەرکەون.</div>';
+          return;
+        }
+        wrap.innerHTML = list.map(item => `
+          <div class="puzzle-item-card">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" onclick="openImageModal(this.src, '${escapeHtml(item.title)}')" />
+            <div class="p-title">${escapeHtml(item.title)}</div>
+            <div class="p-cat">${escapeHtml(item.category || "گشتی")}</div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deletePuzzleImage('${escapeHtml(item.id)}')">🗑️ سڕینەوە</button>
+          </div>
+        `).join("");
+      } catch (e) {}
+    }
+
+    async function deletePuzzleImage(id) {
+      await DB.remove(`puzzleImages/${id}`);
+      showToast("وێنەی پەزڵ سڕایەوە.", "info");
+      await refreshPuzzleImages();
+    }
+
     function populateSettingsForm(s) {
       document.getElementById("setEnableDaily").checked = s.enableDailyReward;
       document.getElementById("setEnableReferral").checked = s.enableReferralReward;
@@ -734,7 +883,7 @@
       });
       if (tabName === "payments") { renderPaymentMethodsAdmin(); renderMobileNumbersAdmin(); }
       if (tabName === "levels") { renderLevelsQuickControl(); loadLevelEditor(); updateLevel3SessionBox(); }
-      if (tabName === "games") { refreshAllAdminData(); }
+      if (tabName === "games") { refreshAllAdminData(); refreshPuzzleImages(); }
     }
 
     function renderLoadMoreButton(wrapId, key, totalItems) {
@@ -769,6 +918,7 @@
 
         updateLevel3SessionBox();
         renderGamesLeaderboard(users, gameScoresObj || {});
+        refreshPuzzleImages();
         renderPromoLinks(promos);
         renderLogs(logs);
         renderHeartRequests(heartReqs);
