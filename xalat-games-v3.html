@@ -98,6 +98,7 @@
         }
         .icon-bounce { background: rgba(220, 38, 38, 0.22); border: 1px solid #ef4444; }
         .icon-snake { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
+        .icon-puzzle { background: rgba(245, 158, 11, 0.22); border: 1px solid #f59e0b; }
         .game-info h3 { font-size: 1.05rem; margin-bottom: 4px; color: #fff; }
         .game-info p { font-size: 0.82rem; color: #94a3b8; }
 
@@ -119,11 +120,13 @@
             border-radius: 12px;
             margin-bottom: 10px;
             font-weight: bold;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
+            gap: 6px;
         }
         .score-val { color: #22c55e; }
         .high-score-val { color: #f59e0b; }
         .level-val { color: #38bdf8; }
+        .time-val { color: #f43f5e; }
         .game-container {
             position: relative;
             width: 100%;
@@ -136,10 +139,18 @@
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
         }
         canvas { width: 100%; height: 100%; display: block; }
+        .puzzle-jigsaw-wrap {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: #0f172a;
+            overflow: hidden;
+            touch-action: none;
+        }
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(2, 6, 23, 0.86);
+            background: rgba(2, 6, 23, 0.88);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -147,6 +158,7 @@
             gap: 14px;
             text-align: center;
             padding: 20px;
+            z-index: 10;
         }
         .overlay h2 { font-size: 1.45rem; color: #f8fafc; }
         .overlay p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
@@ -169,15 +181,22 @@
             gap: 10px;
             direction: ltr;
         }
+        /* دوگمەی بازدان لە لای چەپ، هەردوو ئاراستەکە لە لای ڕاست */
         .controls-ball {
             margin-top: 16px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
             width: 100%;
-            max-width: 380px;
-            gap: 12px;
+            max-width: 390px;
+            gap: 14px;
             direction: ltr;
             touch-action: none;
+        }
+        .dir-group {
+            display: flex;
+            gap: 10px;
+            flex: 1.5;
         }
         .ctrl-btn {
             background: rgba(255, 255, 255, 0.1);
@@ -189,7 +208,7 @@
             justify-content: center;
             align-items: center;
             cursor: pointer;
-            height: 68px;
+            height: 70px;
             touch-action: none;
         }
         .ctrl-btn.pressed, .ctrl-btn:active {
@@ -225,7 +244,15 @@
             <div class="game-icon icon-bounce">🔴</div>
             <div class="game-info">
                 <h3>تۆپە سوورەکەی نۆکیا (Bounce)</h3>
-                <p>٨ قۆناغی قورس و خۆش! ئەڵقە زەردەکان کۆبکەرەوە و لە دڕکەکان خۆت بپارێزە.</p>
+                <p>٨ قۆناغی قورس و خۆش! بازدان لای چەپ، ئاراستەکان لای ڕاست.</p>
+            </div>
+        </div>
+
+        <div class="game-card" onclick="openGame('puzzle')">
+            <div class="game-icon icon-puzzle">🧩</div>
+            <div class="game-info">
+                <h3>یاری ڕێکخستنەوەی وێنە (پازڵی ددانەدار)</h3>
+                <p>٨ قۆناغ بە کاتی دیاریکراو! پارچە ددانەدارەکان بخەرە ناو یەک.</p>
             </div>
         </div>
 
@@ -243,11 +270,13 @@
         <div class="score-board">
             <div>خاڵ: <span id="score" class="score-val">0</span></div>
             <div id="levelBoard" class="hidden">قۆناغ: <span id="levelNum" class="level-val">1</span>/8</div>
-            <div>باشترین: <span id="highScore" class="high-score-val">0</span></div>
+            <div id="timeBoard" class="hidden">کات: <span id="timeLeft" class="time-val">60</span>s</div>
+            <div id="bestBoard">باشترین: <span id="highScore" class="high-score-val">0</span></div>
         </div>
 
         <div class="game-container">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div id="puzzleBoard" class="puzzle-jigsaw-wrap hidden"></div>
             <div id="overlay" class="overlay">
                 <h2 id="overlayTitle">ئامادەیت بۆ یاری؟</h2>
                 <p id="overlayDesc">دەست پێبکە و زۆرترین خاڵ کۆبکەرەوە!</p>
@@ -263,11 +292,13 @@
             <button class="ctrl-btn ctrl-right" onclick="changeSnakeDir('RIGHT')">▶</button>
         </div>
 
-        <!-- کۆنترۆڵی یاری تۆپە سوورەکەی نۆکیا (بە پشتگیری تەواوی دوو پەنجە پێکەوە) -->
+        <!-- کۆنترۆڵی یاری تۆپە سوورەکەی نۆکیا: بازدان لای چەپ، هەردوو ئاراستەکە لای ڕاست -->
         <div id="ballControls" class="controls-ball hidden">
-            <button type="button" id="btnBallLeft" class="ctrl-btn" style="flex:1;">◀</button>
-            <button type="button" id="btnBallJump" class="ctrl-btn ctrl-jump" style="flex:1.3; background:rgba(239,68,68,0.28); border-color:#ef4444;">▲ باز</button>
-            <button type="button" id="btnBallRight" class="ctrl-btn" style="flex:1;">▶</button>
+            <button type="button" id="btnBallJump" class="ctrl-btn ctrl-jump" style="flex:1; background:rgba(239,68,68,0.28); border-color:#ef4444;">▲ باز</button>
+            <div class="dir-group">
+                <button type="button" id="btnBallLeft" class="ctrl-btn" style="flex:1;">◀</button>
+                <button type="button" id="btnBallRight" class="ctrl-btn" style="flex:1;">▶</button>
+            </div>
         </div>
     </div>
 
@@ -334,14 +365,20 @@
         let currentGame = null;
         let snakeLoop = null;
         let bounceLoop = null;
+        let puzzleTimer = null;
         let bounceRetrySameLevel = false;
+        let puzzleRetrySameLevel = false;
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const puzzleBoardEl = document.getElementById('puzzleBoard');
         const scoreEl = document.getElementById('score');
         const highScoreEl = document.getElementById('highScore');
         const levelBoard = document.getElementById('levelBoard');
         const levelNumEl = document.getElementById('levelNum');
+        const timeBoard = document.getElementById('timeBoard');
+        const timeLeftEl = document.getElementById('timeLeft');
+        const bestBoard = document.getElementById('bestBoard');
         const overlay = document.getElementById('overlay');
         const overlayTitle = document.getElementById('overlayTitle');
         const overlayDesc = document.getElementById('overlayDesc');
@@ -350,16 +387,16 @@
         function stopAllGames() {
             if (snakeLoop) { clearInterval(snakeLoop); snakeLoop = null; }
             if (bounceLoop) { cancelAnimationFrame(bounceLoop); bounceLoop = null; }
+            if (puzzleTimer) { clearInterval(puzzleTimer); puzzleTimer = null; }
         }
 
         function handleBack() {
             if (currentGame) {
                 stopAllGames();
-                // کاتێک لە یارییەکە دەچیتە دەرەوە، دێتەوە سەرەتای یارییەکە (قۆناغی ١)
                 bounceRetrySameLevel = false;
-                bLevelIdx = 0;
-                bLevelStartScore = 0;
-                bScore = 0;
+                puzzleRetrySameLevel = false;
+                bLevelIdx = 0; bLevelStartScore = 0; bScore = 0;
+                pLevelIdx = 0; pLevelStartScore = 0; pScore = 0;
 
                 currentGame = null;
                 document.getElementById('gameView').classList.add('hidden');
@@ -375,9 +412,9 @@
             stopAllGames();
             currentGame = game;
             bounceRetrySameLevel = false;
-            bLevelIdx = 0;
-            bLevelStartScore = 0;
-            bScore = 0;
+            puzzleRetrySameLevel = false;
+            bLevelIdx = 0; bLevelStartScore = 0; bScore = 0;
+            pLevelIdx = 0; pLevelStartScore = 0; pScore = 0;
 
             document.getElementById('dashboardView').classList.add('hidden');
             document.getElementById('gameView').classList.remove('hidden');
@@ -387,25 +424,33 @@
             overlay.classList.remove('hidden');
             startBtn.textContent = 'دەستپێکردن';
 
+            canvas.classList.toggle('hidden', game === 'puzzle');
+            puzzleBoardEl.classList.toggle('hidden', game !== 'puzzle');
+            document.getElementById('snakeControls').classList.toggle('hidden', game !== 'snake');
+            document.getElementById('ballControls').classList.toggle('hidden', game !== 'bounce');
+            levelBoard.classList.toggle('hidden', game === 'snake');
+            timeBoard.classList.toggle('hidden', game !== 'puzzle');
+            bestBoard.classList.toggle('hidden', game === 'puzzle');
+
             if (game === 'snake') {
-                levelBoard.classList.add('hidden');
                 document.getElementById('headerTitle').textContent = '🐍 یاری مارەکە';
-                document.getElementById('snakeControls').classList.remove('hidden');
-                document.getElementById('ballControls').classList.add('hidden');
                 overlayTitle.textContent = 'یاری مارەکە';
                 overlayDesc.textContent = 'لە دیوارەکانەوە دەرناچیت و دەسوڕێیتەوە!';
                 ctx.fillStyle = '#020617';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-            } else {
-                levelBoard.classList.remove('hidden');
+            } else if (game === 'bounce') {
                 levelNumEl.textContent = '1';
                 document.getElementById('headerTitle').textContent = '🔴 تۆپە سوورەکەی نۆکیا';
-                document.getElementById('snakeControls').classList.add('hidden');
-                document.getElementById('ballControls').classList.remove('hidden');
                 overlayTitle.textContent = 'تۆپە سوورەکەی نۆکیا';
-                overlayDesc.textContent = 'بۆ بازدانی بەرزتر، دەستت لەسەر دوگمەی باز رابگرە!';
+                overlayDesc.textContent = 'بازدان لای چەپ، ئاراستەکان لای ڕاست. بۆ بازدانی بەرزتر دەستت ڕابگرە!';
                 ctx.fillStyle = '#7dd3fc';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (game === 'puzzle') {
+                levelNumEl.textContent = '1';
+                timeLeftEl.textContent = '65';
+                document.getElementById('headerTitle').textContent = '🧩 پازڵی ددانەدار';
+                overlayTitle.textContent = 'یاری پازڵ (٨ قۆناغ)';
+                overlayDesc.textContent = 'کرتە لە دوو پارچە بکە بۆ گۆڕینەوەی شوێنەکانیان پێش تەواوبوونی کات!';
             }
         }
 
@@ -413,158 +458,268 @@
             overlay.classList.add('hidden');
             if (currentGame === 'snake') initSnake();
             if (currentGame === 'bounce') {
-                if (bounceRetrySameLevel) {
-                    // لە هەمان ئەو قۆناغە دەست پێ دەکاتەوە کە تێیدا سووتای
-                    bounceRetrySameLevel = false;
-                    initBounce(bLevelIdx, bLevelStartScore);
+                if (bounceRetrySameLevel) { bounceRetrySameLevel = false; initBounce(bLevelIdx, bLevelStartScore); }
+                else initBounce(0, 0);
+            }
+            if (currentGame === 'puzzle') {
+                if (puzzleRetrySameLevel) { puzzleRetrySameLevel = false; initPuzzle(pLevelIdx, pLevelStartScore); }
+                else initPuzzle(0, 0);
+            }
+        }
+
+        // ==================== ١. یاری پازڵی ددانەدار / Jigsaw (٨ قۆناغ بە کاتی دیاریکراو) ====================
+        const PUZZLE_LEVELS = [
+            { grid: 3, time: 65, colors: ['#ef4444', '#f59e0b', '#fbbf24'], icon: '🏆', title: 'جامی خەڵات' },
+            { grid: 3, time: 55, colors: ['#3b82f6', '#06b6d4', '#10b981'], icon: '🌟', title: 'ئەستێرە' },
+            { grid: 3, time: 45, colors: ['#8b5cf6', '#ec4899', '#f43f5e'], icon: '❤️', title: 'دڵی سوور' },
+            { grid: 4, time: 100, colors: ['#0ea5e9', '#1d4ed8', '#38bdf8'], icon: '💎', title: 'ئەڵماس' },
+            { grid: 4, time: 85, colors: ['#16a34a', '#4ade80', '#eab308'], icon: '👑', title: 'تاج' },
+            { grid: 4, time: 70, colors: ['#ea580c', '#f97316', '#fde047'], icon: '🔥', title: 'ئاگر' },
+            { grid: 5, time: 140, colors: ['#7c3aed', '#2563eb', '#06b6d4'], icon: '🚀', title: 'موشەک' },
+            { grid: 5, time: 120, colors: ['#be123c', '#e11d48', '#fbbf24'], icon: '🎯', title: 'قۆناغی کۆتایی' }
+        ];
+
+        let pLevelIdx = 0;
+        let pScore = 0;
+        let pLevelStartScore = 0;
+        let pOrder = [];
+        let pSelectedIdx = null;
+        let pTimeLeft = 65;
+        let pCurrentImgCanvas = null;
+        let pTabs = { h: [], v: [] };
+
+        function makePuzzleArtCanvas(cfg) {
+            const c = document.createElement('canvas');
+            c.width = 400; c.height = 400;
+            const g = c.getContext('2d');
+            const grad = g.createLinearGradient(0, 0, 400, 400);
+            grad.addColorStop(0, cfg.colors[0]);
+            grad.addColorStop(0.5, cfg.colors[1]);
+            grad.addColorStop(1, cfg.colors[2]);
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 400, 400);
+
+            g.strokeStyle = 'rgba(255,255,255,0.32)';
+            g.lineWidth = 10;
+            g.beginPath(); g.arc(200, 200, 155, 0, Math.PI * 2); g.stroke();
+            g.beginPath(); g.arc(200, 200, 105, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = 'rgba(0,0,0,0.22)';
+            g.fillRect(0, 0, 400, 70);
+            g.fillRect(0, 330, 400, 70);
+
+            g.font = 'bold 125px sans-serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(cfg.icon, 200, 195);
+
+            g.fillStyle = '#fff';
+            g.font = 'bold 34px sans-serif';
+            g.fillText(cfg.title, 200, 365);
+            g.font = 'bold 26px sans-serif';
+            g.fillText(`XALAT - ${pLevelIdx + 1}/8`, 200, 36);
+            return c;
+        }
+
+        function generateJigsawTabs(grid) {
+            pTabs.h = [];
+            for (let r = 0; r < grid - 1; r++) {
+                pTabs.h[r] = [];
+                for (let c = 0; c < grid; c++) pTabs.h[r][c] = Math.random() > 0.5 ? 1 : -1;
+            }
+            pTabs.v = [];
+            for (let r = 0; r < grid; r++) {
+                pTabs.v[r] = [];
+                for (let c = 0; c < grid - 1; c++) pTabs.v[r][c] = Math.random() > 0.5 ? 1 : -1;
+            }
+        }
+
+        function drawJigsawPath(g, x, y, w, h, top, right, bottom, left) {
+            const tabH = Math.min(w, h) * 0.22;
+            const neck = 0.36;
+            g.beginPath();
+            g.moveTo(x, y);
+
+            if (top === 0) g.lineTo(x + w, y);
+            else {
+                g.lineTo(x + w * neck, y);
+                g.bezierCurveTo(x + w * neck, y - top * tabH, x + w * (1 - neck), y - top * tabH, x + w * (1 - neck), y);
+                g.lineTo(x + w, y);
+            }
+            if (right === 0) g.lineTo(x + w, y + h);
+            else {
+                g.lineTo(x + w, y + h * neck);
+                g.bezierCurveTo(x + w + right * tabH, y + h * neck, x + w + right * tabH, y + h * (1 - neck), x + w, y + h * (1 - neck));
+                g.lineTo(x + w, y + h);
+            }
+            if (bottom === 0) g.lineTo(x, y + h);
+            else {
+                g.lineTo(x + w * (1 - neck), y + h);
+                g.bezierCurveTo(x + w * (1 - neck), y + h + bottom * tabH, x + w * neck, y + h + bottom * tabH, x + w * neck, y + h);
+                g.lineTo(x, y + h);
+            }
+            if (left === 0) g.lineTo(x, y);
+            else {
+                g.lineTo(x, y + h * (1 - neck));
+                g.bezierCurveTo(x - left * tabH, y + h * (1 - neck), x - left * tabH, y + h * neck, x, y + h * neck);
+                g.lineTo(x, y);
+            }
+            g.closePath();
+        }
+
+        function createPieceDataUrl(pieceId, grid) {
+            const tileW = 400 / grid;
+            const tileH = 400 / grid;
+            const pad = Math.ceil(Math.min(tileW, tileH) * 0.28);
+            const r = Math.floor(pieceId / grid);
+            const c = pieceId % grid;
+
+            const top = r === 0 ? 0 : -pTabs.h[r - 1][c];
+            const bottom = r === grid - 1 ? 0 : pTabs.h[r][c];
+            const left = c === 0 ? 0 : -pTabs.v[r][c - 1];
+            const right = c === grid - 1 ? 0 : pTabs.v[r][c];
+
+            const pc = document.createElement('canvas');
+            pc.width = tileW + pad * 2;
+            pc.height = tileH + pad * 2;
+            const g = pc.getContext('2d');
+
+            drawJigsawPath(g, pad, pad, tileW, tileH, top, right, bottom, left);
+            g.save();
+            g.clip();
+            g.drawImage(pCurrentImgCanvas, pad - c * tileW, pad - r * tileH);
+            g.restore();
+
+            drawJigsawPath(g, pad, pad, tileW, tileH, top, right, bottom, left);
+            g.strokeStyle = 'rgba(255,255,255,0.65)';
+            g.lineWidth = 3;
+            g.stroke();
+
+            return { url: pc.toDataURL('image/png'), padRatio: pad / tileW };
+        }
+
+        function initPuzzle(levelIdx, keepScore) {
+            stopAllGames();
+            pLevelIdx = levelIdx;
+            pLevelStartScore = keepScore;
+            pScore = keepScore;
+            pSelectedIdx = null;
+            const cfg = PUZZLE_LEVELS[pLevelIdx];
+            const total = cfg.grid * cfg.grid;
+            pTimeLeft = cfg.time;
+            pCurrentImgCanvas = makePuzzleArtCanvas(cfg);
+            generateJigsawTabs(cfg.grid);
+
+            levelNumEl.textContent = pLevelIdx + 1;
+            scoreEl.textContent = pScore;
+            timeLeftEl.textContent = pTimeLeft;
+
+            pOrder = Array.from({ length: total }, (_, i) => i);
+            do {
+                for (let i = pOrder.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]];
+                }
+            } while (pOrder.every((val, idx) => val === idx));
+
+            renderPuzzleBoard(cfg.grid);
+
+            puzzleTimer = setInterval(() => {
+                pTimeLeft--;
+                timeLeftEl.textContent = Math.max(0, pTimeLeft);
+                if (pTimeLeft <= 0) {
+                    clearInterval(puzzleTimer);
+                    puzzleTimer = null;
+                    puzzleRetrySameLevel = true;
+                    endGame(pScore, `کاتەکە تەواو بوو! (قۆناغی ${pLevelIdx + 1}) ⏳`, `دووبارە هەوڵدانەوە (قۆناغی ${pLevelIdx + 1})`);
+                }
+            }, 1000);
+        }
+
+        function renderPuzzleBoard(grid) {
+            puzzleBoardEl.innerHTML = '';
+            const cellPct = 100 / grid;
+
+            pOrder.forEach((pieceId, posIdx) => {
+                const slotR = Math.floor(posIdx / grid);
+                const slotC = posIdx % grid;
+                const { url, padRatio } = createPieceDataUrl(pieceId, grid);
+
+                const img = document.createElement('img');
+                img.src = url;
+                img.draggable = false;
+                const extraPct = cellPct * padRatio;
+                img.style.position = 'absolute';
+                img.style.left = `${slotC * cellPct - extraPct}%`;
+                img.style.top = `${slotR * cellPct - extraPct}%`;
+                img.style.width = `${cellPct + extraPct * 2}%`;
+                img.style.height = `${cellPct + extraPct * 2}%`;
+                img.style.cursor = 'pointer';
+                img.style.transition = 'transform 0.14s, filter 0.14s';
+                img.style.zIndex = (pSelectedIdx === posIdx) ? '5' : '1';
+                img.style.filter = (pSelectedIdx === posIdx)
+                    ? 'drop-shadow(0 0 8px #facc15) brightness(1.12)'
+                    : 'none';
+                img.style.transform = (pSelectedIdx === posIdx) ? 'scale(1.06)' : 'scale(1)';
+
+                img.onclick = () => onPuzzleTileClick(posIdx, grid);
+                puzzleBoardEl.appendChild(img);
+            });
+        }
+
+        function onPuzzleTileClick(posIdx, grid) {
+            if (pSelectedIdx === null) {
+                pSelectedIdx = posIdx;
+                renderPuzzleBoard(grid);
+                return;
+            }
+            if (pSelectedIdx === posIdx) {
+                pSelectedIdx = null;
+                renderPuzzleBoard(grid);
+                return;
+            }
+            [pOrder[pSelectedIdx], pOrder[posIdx]] = [pOrder[posIdx], pOrder[pSelectedIdx]];
+            pSelectedIdx = null;
+            renderPuzzleBoard(grid);
+
+            if (pOrder.every((val, idx) => val === idx)) {
+                stopAllGames();
+                const bonus = 100 + pTimeLeft * 2;
+                pScore += bonus;
+                scoreEl.textContent = pScore;
+                if (pLevelIdx + 1 < PUZZLE_LEVELS.length) {
+                    setTimeout(() => initPuzzle(pLevelIdx + 1, pScore), 450);
                 } else {
-                    initBounce(0, 0);
+                    puzzleRetrySameLevel = false;
+                    endGame(pScore, 'پیرۆزە! هەموو ٨ قۆناغەکەت تەواو کرد! 🏆', 'یارییەکی نوێ');
                 }
             }
         }
 
-        // ==================== ١. یاری تۆپە سوورەکەی نۆکیا (Bounce Classic - 8 قۆناغ) ====================
+        // ==================== ٢. یاری تۆپە سوورەکەی نۆکیا (Bounce Classic - 8 قۆناغ) ====================
         const BOUNCE_LEVELS = [
-            // قۆناغی ١
-            [
-                "####################",
-                "#                  #",
-                "#  S               #",
-                "#####    o         #",
-                "#       ###        #",
-                "#                  #",
-                "#    ^       o     #",
-                "#### ###   #####   #",
-                "#                  #",
-                "#  o       ^     E #",
-                "####################"
-            ],
-            // قۆناغی ٢
-            [
-                "####################",
-                "# S                #",
-                "####    o          #",
-                "#      ###    ^    #",
-                "#             ###  #",
-                "#  o   ^           #",
-                "##### ###          #",
-                "#          o       #",
-                "#    ^    ###      #",
-                "#   ###         E  #",
-                "####################"
-            ],
-            // قۆناغی ٣
-            [
-                "####################",
-                "# S     o          #",
-                "###    ###    o    #",
-                "#            ###   #",
-                "#  o               #",
-                "# ###   ^          #",
-                "#      ###    ^    #",
-                "#            ###   #",
-                "#   ^    o        E#",
-                "#  ###  ###   ######",
-                "####################"
-            ],
-            // قۆناغی ٤
-            [
-                "####################",
-                "#S      ^     o    #",
-                "###    ###   ###   #",
-                "#                  #",
-                "#   o    ^         #",
-                "#  ###  ###   o    #",
-                "#            ###   #",
-                "#  ^               #",
-                "# ###   ^    o   E #",
-                "#      ###  ### ####",
-                "####################"
-            ],
-            // قۆناغی ٥
-            [
-                "####################",
-                "# S   o    ^    o  #",
-                "###  ###  ###  ### #",
-                "#                  #",
-                "#  ^    o     ^    #",
-                "# ###  ###   ###   #",
-                "#                  #",
-                "#    o    ^     o  #",
-                "#   ###  ###   ### #",
-                "#   ^             E#",
-                "####################"
-            ],
-            // قۆناغی ٦ (قورستر)
-            [
-                "####################",
-                "#S  ^   o   ^   o  #",
-                "### ## ### ## ### ##",
-                "#                  #",
-                "#   ^   o    ^     #",
-                "#  ### ###  ###    #",
-                "#  o           ^   #",
-                "# ###   ^    ###   #",
-                "#      ###    o   E#",
-                "# ^ ^ ^     ^ ^ ####",
-                "####################"
-            ],
-            // قۆناغی ٧ (زۆر قورستر)
-            [
-                "####################",
-                "# S  ^   ^   o   ^ #",
-                "### ##  ##  ### ## #",
-                "#       o          #",
-                "#  ^   ###   ^   o #",
-                "# ##        ### ## #",
-                "#  o   ^           #",
-                "# ### ##   ^   o  E#",
-                "#         ### ######",
-                "# ^ ^ ^ ^  ^  ^    #",
-                "####################"
-            ],
-            // قۆناغی ٨ (کۆتایی - قورسترین)
-            [
-                "####################",
-                "#S  o  ^  o  ^  o  #",
-                "## ## ### ## ## ####",
-                "#                  #",
-                "#  ^  o  ^  o  ^   #",
-                "# ## ## ### ## ##  #",
-                "#                  #",
-                "#   o  ^  o  ^  o E#",
-                "#  ### ## ## ## ####",
-                "# ^ ^ ^  ^  ^  ^   #",
-                "####################"
-            ]
+            ["####################","#                  #","#  S               #","#####    o         #","#       ###        #","#                  #","#    ^       o     #","#### ###   #####   #","#                  #","#  o       ^     E #","####################"],
+            ["####################","# S                #","####    o          #","#      ###    ^    #","#             ###  #","#  o   ^           #","##### ###          #","#          o       #","#    ^    ###      #","#   ###         E  #","####################"],
+            ["####################","# S     o          #","###    ###    o    #","#            ###   #","#  o               #","# ###   ^          #","#      ###    ^    #","#            ###   #","#   ^    o        E#","#  ###  ###   ######","####################"],
+            ["####################","#S      ^     o    #","###    ###   ###   #","#                  #","#   o    ^         #","#  ###  ###   o    #","#            ###   #","#  ^               #","# ###   ^    o   E #","#      ###  ### ####","####################"],
+            ["####################","# S   o    ^    o  #","###  ###  ###  ### #","#                  #","#  ^    o     ^    #","# ###  ###   ###   #","#                  #","#    o    ^     o  #","#   ###  ###   ### #","#   ^             E#","####################"],
+            ["####################","#S  ^   o   ^   o  #","### ## ### ## ### ##","#                  #","#   ^   o    ^     #","#  ### ###  ###    #","#  o           ^   #","# ###   ^    ###   #","#      ###    o   E#","# ^ ^ ^     ^ ^ ####","####################"],
+            ["####################","# S  ^   ^   o   ^ #","### ##  ##  ### ## #","#       o          #","#  ^   ###   ^   o #","# ##        ### ## #","#  o   ^           #","# ### ##   ^   o  E#","#         ### ######","# ^ ^ ^ ^  ^  ^    #","####################"],
+            ["####################","#S  o  ^  o  ^  o  #","## ## ### ## ## ####","#                  #","#  ^  o  ^  o  ^   #","# ## ## ### ## ##  #","#                  #","#   o  ^  o  ^  o E#","#  ### ## ## ## ####","# ^ ^ ^  ^  ^  ^   #","####################"]
         ];
 
-        const TILE_W = 20;
-        const TILE_H = 36;
-        let bLevelIdx = 0;
-        let bScore = 0;
-        let bLevelStartScore = 0;
+        const TILE_W = 20, TILE_H = 36;
+        let bLevelIdx = 0, bScore = 0, bLevelStartScore = 0;
         let bBall = { x: 40, y: 40, r: 10, vx: 0, vy: 0, onGround: false };
         let bounceKeys = { left: false, right: false, jump: false };
         let jumpHoldFrames = 0;
         const MAX_JUMP_HOLD_FRAMES = 14;
         let bWalls = [], bSpikes = [], bRings = [], bExit = null;
 
-        // بەستنەوەی دوگمەکان بە پشتگیری تەواوی دوو پەنجە پێکەوە (Multi-touch + Pointer Events)
         function bindHoldButton(btnId, keyName, onPress) {
             const btn = document.getElementById(btnId);
             if (!btn) return;
-            const press = (e) => {
-                e.preventDefault();
-                bounceKeys[keyName] = true;
-                btn.classList.add('pressed');
-                if (onPress) onPress();
-            };
-            const release = (e) => {
-                e.preventDefault();
-                bounceKeys[keyName] = false;
-                btn.classList.remove('pressed');
-            };
+            const press = (e) => { e.preventDefault(); bounceKeys[keyName] = true; btn.classList.add('pressed'); if (onPress) onPress(); };
+            const release = (e) => { e.preventDefault(); bounceKeys[keyName] = false; btn.classList.remove('pressed'); };
             btn.addEventListener('pointerdown', press, { passive: false });
             btn.addEventListener('pointerup', release, { passive: false });
             btn.addEventListener('pointercancel', release, { passive: false });
@@ -573,28 +728,21 @@
             btn.addEventListener('touchend', release, { passive: false });
             btn.addEventListener('touchcancel', release, { passive: false });
         }
-
         bindHoldButton('btnBallLeft', 'left');
         bindHoldButton('btnBallRight', 'right');
         bindHoldButton('btnBallJump', 'jump', () => bounceJumpStart());
 
         function initBounce(levelIndex, keepScore) {
             stopAllGames();
-            bLevelIdx = levelIndex;
-            bLevelStartScore = keepScore;
-            bScore = keepScore;
-            scoreEl.textContent = bScore;
-            levelNumEl.textContent = bLevelIdx + 1;
+            bLevelIdx = levelIndex; bLevelStartScore = keepScore; bScore = keepScore;
+            scoreEl.textContent = bScore; levelNumEl.textContent = bLevelIdx + 1;
             bWalls = []; bSpikes = []; bRings = []; bExit = null;
-            jumpHoldFrames = 0;
-            bounceKeys.jump = false;
+            jumpHoldFrames = 0; bounceKeys.jump = false;
 
             const map = BOUNCE_LEVELS[bLevelIdx];
             for (let r = 0; r < map.length; r++) {
                 for (let c = 0; c < map[r].length; c++) {
-                    const ch = map[r][c];
-                    const x = c * TILE_W;
-                    const y = r * TILE_H;
+                    const ch = map[r][c], x = c * TILE_W, y = r * TILE_H;
                     if (ch === '#') bWalls.push({ x, y, w: TILE_W, h: TILE_H });
                     if (ch === '^') bSpikes.push({ x, y: y + 10, w: TILE_W, h: TILE_H - 10 });
                     if (ch === 'o') bRings.push({ x: x + TILE_W / 2, y: y + TILE_H / 2, collected: false });
@@ -607,9 +755,7 @@
 
         function bounceJumpStart() {
             if (currentGame === 'bounce' && bBall.onGround) {
-                bBall.vy = -8.2;
-                bBall.onGround = false;
-                jumpHoldFrames = 1;
+                bBall.vy = -8.2; bBall.onGround = false; jumpHoldFrames = 1;
             }
         }
 
@@ -627,10 +773,8 @@
                 }
             }
 
-            // بازدانی بەرز کاتێک پەنجە زیاتر لەسەر دوگمەی بازدانەکە ڕادەگرین
             if (bounceKeys.jump && jumpHoldFrames > 0 && jumpHoldFrames <= MAX_JUMP_HOLD_FRAMES && bBall.vy < 0) {
-                bBall.vy += 0.24;
-                jumpHoldFrames++;
+                bBall.vy += 0.24; jumpHoldFrames++;
             } else {
                 bBall.vy += 0.56;
                 if (!bounceKeys.jump) jumpHoldFrames = 0;
@@ -641,23 +785,15 @@
             for (let w of bWalls) {
                 if (circleRectHit(bBall, w)) {
                     if (bBall.vy > 0) {
-                        bBall.y = w.y - bBall.r;
-                        bBall.onGround = true;
-                        jumpHoldFrames = 0;
-                        if (bounceKeys.jump) {
-                            bounceJumpStart();
-                        }
-                    } else if (bBall.vy < 0) {
-                        bBall.y = w.y + w.h + bBall.r;
-                        jumpHoldFrames = 0;
-                    }
+                        bBall.y = w.y - bBall.r; bBall.onGround = true; jumpHoldFrames = 0;
+                        if (bounceKeys.jump) bounceJumpStart();
+                    } else if (bBall.vy < 0) { bBall.y = w.y + w.h + bBall.r; jumpHoldFrames = 0; }
                     bBall.vy = 0;
                 }
             }
 
             for (let s of bSpikes) {
                 if (circleRectHit(bBall, { x: s.x + 3, y: s.y + 4, w: s.w - 6, h: s.h - 4 })) {
-                    // سووتان: لە هەمان قۆناغ دووبارە دەست پێ دەکاتەوە
                     bounceRetrySameLevel = true;
                     endGame(bScore, `بەر دڕک کەوتیت! (قۆناغی ${bLevelIdx + 1}) 💥`, `دووبارە هەوڵدانەوە (قۆناغی ${bLevelIdx + 1})`);
                     return;
@@ -666,23 +802,15 @@
 
             for (let rg of bRings) {
                 if (!rg.collected && Math.hypot(bBall.x - rg.x, bBall.y - rg.y) < bBall.r + 12) {
-                    rg.collected = true;
-                    bScore += 50;
-                    scoreEl.textContent = bScore;
+                    rg.collected = true; bScore += 50; scoreEl.textContent = bScore;
                 }
             }
 
             const allCollected = bRings.every(rg => rg.collected);
             if (allCollected && bExit && circleRectHit(bBall, bExit)) {
                 bScore += 100;
-                if (bLevelIdx + 1 < BOUNCE_LEVELS.length) {
-                    initBounce(bLevelIdx + 1, bScore);
-                    return;
-                } else {
-                    bounceRetrySameLevel = false;
-                    endGame(bScore, 'پیرۆزە! هەموو ٨ قۆناغەکەت تەواو کرد! 🏆', 'یارییەکی نوێ');
-                    return;
-                }
+                if (bLevelIdx + 1 < BOUNCE_LEVELS.length) { initBounce(bLevelIdx + 1, bScore); return; }
+                else { bounceRetrySameLevel = false; endGame(bScore, 'پیرۆزە! هەموو ٨ قۆناغەکەت تەواو کرد! 🏆', 'یارییەکی نوێ'); return; }
             }
 
             drawBounce(allCollected);
@@ -696,134 +824,77 @@
         }
 
         function drawBounce(allCollected) {
-            ctx.fillStyle = '#7dd3fc';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+            ctx.fillStyle = '#7dd3fc'; ctx.fillRect(0, 0, canvas.width, canvas.height);
             for (let w of bWalls) {
-                ctx.fillStyle = '#b91c1c';
-                ctx.fillRect(w.x, w.y, w.w, w.h);
-                ctx.strokeStyle = '#7f1d1d';
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(w.x, w.y, w.w, w.h);
-                ctx.beginPath();
-                ctx.moveTo(w.x, w.y + w.h / 2);
-                ctx.lineTo(w.x + w.w, w.y + w.h / 2);
-                ctx.stroke();
+                ctx.fillStyle = '#b91c1c'; ctx.fillRect(w.x, w.y, w.w, w.h);
+                ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 1.5; ctx.strokeRect(w.x, w.y, w.w, w.h);
+                ctx.beginPath(); ctx.moveTo(w.x, w.y + w.h / 2); ctx.lineTo(w.x + w.w, w.y + w.h / 2); ctx.stroke();
             }
-
             ctx.fillStyle = '#1e293b';
             for (let s of bSpikes) {
-                ctx.beginPath();
-                ctx.moveTo(s.x, s.y + s.h);
-                ctx.lineTo(s.x + s.w / 2, s.y);
-                ctx.lineTo(s.x + s.w, s.y + s.h);
-                ctx.closePath();
-                ctx.fill();
+                ctx.beginPath(); ctx.moveTo(s.x, s.y + s.h); ctx.lineTo(s.x + s.w / 2, s.y); ctx.lineTo(s.x + s.w, s.y + s.h); ctx.closePath(); ctx.fill();
             }
-
             for (let rg of bRings) {
                 if (rg.collected) continue;
-                ctx.strokeStyle = '#eab308';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.ellipse(rg.x, rg.y, 7, 13, 0, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(rg.x, rg.y, 7, 13, 0, 0, Math.PI * 2); ctx.stroke();
             }
-
             if (bExit) {
-                ctx.fillStyle = allCollected ? '#22c55e' : '#64748b';
-                ctx.fillRect(bExit.x + 2, bExit.y + 4, bExit.w - 4, bExit.h - 4);
-                ctx.strokeStyle = '#0f172a';
-                ctx.strokeRect(bExit.x + 2, bExit.y + 4, bExit.w - 4, bExit.h - 4);
+                ctx.fillStyle = allCollected ? '#22c55e' : '#64748b'; ctx.fillRect(bExit.x + 2, bExit.y + 4, bExit.w - 4, bExit.h - 4);
+                ctx.strokeStyle = '#0f172a'; ctx.strokeRect(bExit.x + 2, bExit.y + 4, bExit.w - 4, bExit.h - 4);
             }
-
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.arc(bBall.x, bBall.y, bBall.r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#7f1d1d';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,0.5)';
-            ctx.beginPath();
-            ctx.arc(bBall.x - 3, bBall.y - 3, 3.2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(bBall.x, bBall.y, bBall.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(bBall.x - 3, bBall.y - 3, 3.2, 0, Math.PI * 2); ctx.fill();
         }
 
-        // ==================== ٢. یاری مارەکە (Snake - Wrap-around) ====================
-        const gridSize = 20;
-        const tileCount = canvas.width / gridSize;
+        // ==================== ٣. یاری مارەکە (Snake - Wrap-around) ====================
+        const gridSize = 20, tileCount = canvas.width / gridSize;
         let snake = [], food = { x: 10, y: 10 }, dx = 1, dy = 0, nextDx = 1, nextDy = 0, sScore = 0, speed = 130;
 
         function initSnake() {
             stopAllGames();
             snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
             dx = 1; dy = 0; nextDx = 1; nextDy = 0; sScore = 0; speed = 130;
-            scoreEl.textContent = sScore;
-            spawnFood();
-            snakeLoop = setInterval(updateSnake, speed);
+            scoreEl.textContent = sScore; spawnFood(); snakeLoop = setInterval(updateSnake, speed);
         }
-
         function spawnFood() {
-            food.x = Math.floor(Math.random() * tileCount);
-            food.y = Math.floor(Math.random() * tileCount);
+            food.x = Math.floor(Math.random() * tileCount); food.y = Math.floor(Math.random() * tileCount);
             if (snake.some(p => p.x === food.x && p.y === food.y)) spawnFood();
         }
-
         function updateSnake() {
             dx = nextDx; dy = nextDy;
             let head = { x: snake[0].x + dx, y: snake[0].y + dy };
-            if (head.x < 0) head.x = tileCount - 1;
-            if (head.x >= tileCount) head.x = 0;
-            if (head.y < 0) head.y = tileCount - 1;
-            if (head.y >= tileCount) head.y = 0;
-
-            if (snake.some(p => p.x === head.x && p.y === head.y)) {
-                endGame(sScore, 'یاری تەواو بوو!', 'دووبارە یاریکردنەوە');
-                return;
-            }
+            if (head.x < 0) head.x = tileCount - 1; if (head.x >= tileCount) head.x = 0;
+            if (head.y < 0) head.y = tileCount - 1; if (head.y >= tileCount) head.y = 0;
+            if (snake.some(p => p.x === head.x && p.y === head.y)) { endGame(sScore, 'یاری تەواو بوو!', 'دووبارە یاریکردنەوە'); return; }
             snake.unshift(head);
             if (head.x === food.x && head.y === food.y) {
-                sScore += 10;
-                scoreEl.textContent = sScore;
-                spawnFood();
+                sScore += 10; scoreEl.textContent = sScore; spawnFood();
                 if (speed > 70) { speed -= 2; clearInterval(snakeLoop); snakeLoop = setInterval(updateSnake, speed); }
-            } else {
-                snake.pop();
-            }
+            } else snake.pop();
             drawSnake();
         }
-
         function drawSnake() {
-            ctx.fillStyle = '#020617';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.strokeStyle = 'rgba(255,255,255,0.04)';
             for (let i = 0; i < tileCount; i++) {
                 ctx.beginPath(); ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize); ctx.stroke();
             }
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath();
-            ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2 - 2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2 - 2, 0, Math.PI * 2); ctx.fill();
             snake.forEach((p, i) => {
                 ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
-                ctx.beginPath();
-                ctx.roundRect(p.x * gridSize + 1, p.y * gridSize + 1, gridSize - 2, gridSize - 2, i === 0 ? 6 : 4);
-                ctx.fill();
+                ctx.beginPath(); ctx.roundRect(p.x * gridSize + 1, p.y * gridSize + 1, gridSize - 2, gridSize - 2, i === 0 ? 6 : 4); ctx.fill();
             });
         }
-
         function changeSnakeDir(dir) {
             if (dir === 'UP' && dy === 0) { nextDx = 0; nextDy = -1; }
             if (dir === 'DOWN' && dy === 0) { nextDx = 0; nextDy = 1; }
             if (dir === 'LEFT' && dx === 0) { nextDx = -1; nextDy = 0; }
             if (dir === 'RIGHT' && dx === 0) { nextDx = 1; nextDy = 0; }
         }
-
         function endGame(finalScore, titleText, btnText) {
-            stopAllGames();
-            saveTodayGameScore(finalScore);
+            stopAllGames(); saveTodayGameScore(finalScore);
             overlayTitle.textContent = titleText || 'یاری تەواو بوو!';
             overlayDesc.textContent = `خاڵەکانت: ${finalScore}`;
             startBtn.textContent = btnText || 'دووبارە یاریکردنەوە';
@@ -839,10 +910,7 @@
             } else if (currentGame === 'bounce') {
                 if (e.key === 'ArrowLeft' || e.key === 'a') bounceKeys.left = true;
                 if (e.key === 'ArrowRight' || e.key === 'd') bounceKeys.right = true;
-                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
-                    if (!bounceKeys.jump) bounceJumpStart();
-                    bounceKeys.jump = true;
-                }
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { if (!bounceKeys.jump) bounceJumpStart(); bounceKeys.jump = true; }
             }
         });
         document.addEventListener('keyup', (e) => {
@@ -852,21 +920,12 @@
         });
 
         let touchStartX = 0, touchStartY = 0;
-        canvas.addEventListener('touchstart', (e) => {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-        }, { passive: true });
+        canvas.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }, { passive: true });
         canvas.addEventListener('touchend', (e) => {
             if (currentGame !== 'snake') return;
-            const diffX = e.changedTouches[0].clientX - touchStartX;
-            const diffY = e.changedTouches[0].clientY - touchStartY;
-            if (Math.abs(diffX) > Math.abs(diffY)) {
-                if (diffX > 25) changeSnakeDir('RIGHT');
-                else if (diffX < -25) changeSnakeDir('LEFT');
-            } else {
-                if (diffY > 25) changeSnakeDir('DOWN');
-                else if (diffY < -25) changeSnakeDir('UP');
-            }
+            const diffX = e.changedTouches[0].clientX - touchStartX, diffY = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(diffX) > Math.abs(diffY)) { if (diffX > 25) changeSnakeDir('RIGHT'); else if (diffX < -25) changeSnakeDir('LEFT'); }
+            else { if (diffY > 25) changeSnakeDir('DOWN'); else if (diffY < -25) changeSnakeDir('UP'); }
         }, { passive: true });
 
         window.addEventListener('DOMContentLoaded', checkGamesLockStatus);
