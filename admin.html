@@ -81,6 +81,7 @@
     .badge-closed { background: rgba(212, 85, 76, 0.25); color: var(--accent); }
     .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
     .badge-fcm { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge-winner { background: rgba(245, 158, 11, 0.28); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.5); }
 
     .receipt-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
     .barcode-thumb { width: 90px; height: 90px; object-fit: contain; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
@@ -143,7 +144,7 @@
       <div class="top-header">
         <div>
           <h2>🎛️ بەڕێوەبردنی بزانە و خەڵات وەربگرە</h2>
-          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، یارییەکان، پاداشتی ڕۆژانە، بانگهێشت، دڵی سوور، کۆنترۆڵی ON/OFF و Push</small>
+          <small style="color:var(--muted);">کۆنترۆڵی گشتی: ئاستەکان، ئەنجام و براوەکان، یارییەکان، پاداشت، جزدان و داواکاری کڕینی دڵ</small>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <div class="online-badge">
@@ -157,12 +158,12 @@
 
       <div class="nav-tabs">
         <button class="nav-btn active" id="navOverview" onclick="switchAdminTab('overview')">📊 گشتی و لۆگ</button>
+        <button class="nav-btn" id="navResults" onclick="switchAdminTab('results')">🏆 ئەنجام و براوەکان</button>
         <button class="nav-btn" id="navGames" onclick="switchAdminTab('games')">🕹️ یارییەکان</button>
         <button class="nav-btn" id="navSettings" onclick="switchAdminTab('settings')">⚙️ پاداشت و کۆنترۆڵ (ON/OFF)</button>
         <button class="nav-btn" id="navLevels" onclick="switchAdminTab('levels')">🎮 ئاستەکان و پرسیارەکان</button>
         <button class="nav-btn" id="navSurveys" onclick="switchAdminTab('surveys')">📋 توێژینەوەکان</button>
-        <button class="nav-btn" id="navHeartReqs" onclick="switchAdminTab('heartReqs')">❤️ داواکاری کڕینی دڵ</button>
-        <button class="nav-btn" id="navPayments" onclick="switchAdminTab('payments')">🏦 بانک و جزدانەکان</button>
+        <button class="nav-btn" id="navPayments" onclick="switchAdminTab('payments')">🏦 جزدانەکان و کڕینی دڵ</button>
         <button class="nav-btn" id="navComplaints" onclick="switchAdminTab('complaints')">📩 سکاڵا و داواکاری</button>
         <button class="nav-btn" id="navUsers" onclick="switchAdminTab('users')">👥 بەکارهێنەران</button>
       </div>
@@ -274,6 +275,65 @@
         </div>
       </div>
 
+      <!-- تابی نوێی ئەنجام و براوەکان -->
+      <div id="tabResults" class="hidden">
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="kpi-card"><span>بەشداربووانی ئەمڕۆ / ئەمشەو</span><strong id="resTodayCount">0</strong></div>
+          <div class="kpi-card"><span>براوەکانی ئەمڕۆ</span><strong id="resTodayWinners" style="color:var(--warning);">0</strong></div>
+          <div class="kpi-card"><span>کۆی گشتی بەشداربوون</span><strong id="resTotalCount">0</strong></div>
+          <div class="kpi-card"><span>کۆی گشتی براوەکان</span><strong id="resTotalWinners" style="color:var(--success);">0</strong></div>
+        </div>
+
+        <div class="card">
+          <h3>🏆 ئەنجامی پێشبڕکێ و براوەکان (بەپێی ڕۆژ و ئاست)</h3>
+          <div class="filter-box">
+            <div class="grid-3">
+              <div>
+                <label>فلتەری کات</label>
+                <select id="resDateFilter" onchange="renderQuizResults()">
+                  <option value="today">ئەمڕۆ / ئەمشەو</option>
+                  <option value="all">هەموو ڕۆژەکان</option>
+                </select>
+              </div>
+              <div>
+                <label>فلتەری ئاست</label>
+                <select id="resLevelFilter" onchange="renderQuizResults()">
+                  <option value="all">هەموو ئاستەکان</option>
+                  <option value="level1">ئاستی یەکەم</option>
+                  <option value="level2">ئاستی دووەم</option>
+                  <option value="level3">ئاستی سێیەم</option>
+                </select>
+              </div>
+              <div>
+                <label>دۆخی یاریزان</label>
+                <select id="resWinnerFilter" onchange="renderQuizResults()">
+                  <option value="all">هەموویان</option>
+                  <option value="winners">تەنیا براوەکان 🏆</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>کات و بەروار</th>
+                  <th>یاریزان</th>
+                  <th>ID / مۆبایل</th>
+                  <th>ئاست</th>
+                  <th>وەڵامی دروست / سکۆر</th>
+                  <th>دۆخ</th>
+                  <th>خەڵاتی خێرا</th>
+                </tr>
+              </thead>
+              <tbody id="quizResultsTable"></tbody>
+            </table>
+          </div>
+          <div class="load-more-wrap" id="quizResultsMoreWrap"></div>
+        </div>
+      </div>
+
       <!-- تابی یارییەکان -->
       <div id="tabGames" class="hidden">
         <div class="card">
@@ -293,14 +353,13 @@
           </div>
         </div>
 
-        <!-- بەشی نوێی زیادکردنی وێنەی پەزڵ -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="margin:0;">🧩 بەڕێوەبردنی وێنەکانی یاری پەزڵ (کەسایەتی، هونەرمەند، شوێنە گرنگەکان)</h3>
             <span class="badge badge-open" id="puzzleImagesCount">0 وێنە</span>
           </div>
           <div class="info-pill-box">
-            💡 هەر وێنەیەک لێرە زیادی بکەیت (لە مۆبایل/کۆمپیوتەرەوە یان بە لینکی URL)، ڕاستەوخۆ دەچێتە ناو <strong>Firebase</strong> و لای یاریزانەکان لەناو یاریی پەزڵدا دەردەکەوێت. وێنەکە خۆی دەبڕدرێت و دەکرێتە چوارگۆشەی $400 \times 400$ پیکسڵ تا خێرا بێتەوە و شێوەی تێک نەچێت.
+            💡 هەر وێنەیەک لێرە زیادی بکەیت (لە مۆبایل/کۆمپیوتەرەوە یان بە لینکی URL)، ڕاستەوخۆ دەچێتە ناو <strong>Firebase</strong> و لای یاریزانەکان لەناو یاریی پەزڵدا دەردەکەوێت. وێنەکە خۆی دەبڕدرێت و دەکرێتە چوارگۆشەی 400×400 پیکسڵ تا خێرا بێتەوە و شێوەی تێک نەچێت.
           </div>
           <div class="grid-2">
             <div class="form-group">
@@ -528,7 +587,8 @@
         <div class="card"><h3>📊 ئەنجامی توێژینەوەکان</h3><div id="surveysResultsList"></div></div>
       </div>
 
-      <div id="tabHeartReqs" class="hidden">
+      <!-- بەشی یەکخراوی جزدانەکان + داواکاری کڕینی دڵ -->
+      <div id="tabPayments" class="hidden">
         <div class="card">
           <h3>❤️ داواکارییەکانی کڕینی دڵ (پشتڕاستکردنەوەی پسووڵە)</h3>
           <div class="table-wrap"><table><thead><tr><th>کات</th><th>نێرەر</th><th>بۆ ئایدی</th><th>پاکێج و بڕ</th><th>پسووڵە</th><th>دۆخ</th><th>کردار</th></tr></thead><tbody id="heartReqsTable"></tbody></table></div>
@@ -539,9 +599,7 @@
           <div class="table-wrap"><table><thead><tr><th>کات</th><th>نێرەر</th><th>وەرگر</th><th>ژمارەی دڵ</th></tr></thead><tbody id="heartTransfersTable"></tbody></table></div>
           <div class="load-more-wrap" id="heartTransfersMoreWrap"></div>
         </div>
-      </div>
 
-      <div id="tabPayments" class="hidden">
         <div class="card">
           <h3>🏦 زیادکردنی بانک یان جزدانێکی نوێ</h3>
           <div class="grid-2">
@@ -625,10 +683,11 @@
     const LEVEL3_REQUIRED_STREAK_FOR_HEART = 6;
 
     let levelsData = {};
+    let participationsCache = [];
     let appSettingsCache = window.XalatClient.getNormalizedSettings();
     let cachedFcmTokens = [];
     let adminSyncTimer = null;
-    let visibleCounts = { promo: 20, logs: 20, heartReqs: 20, heartTransfers: 20, complaints: 20, users: 20 };
+    let visibleCounts = { promo: 20, logs: 20, results: 30, heartReqs: 20, heartTransfers: 20, complaints: 20, users: 20 };
 
     function getFcmServerEndpoint() {
       const saved = localStorage.getItem("prsyar_fcm_server_url") || "";
@@ -657,7 +716,7 @@
       }
       return Array.from(tokenSet).filter(Boolean);
     }
-    function loadMoreSection(key) { visibleCounts[key] += 20; refreshAllAdminData(); }
+    function loadMoreSection(key) { visibleCounts[key] += 20; if (key === "results") renderQuizResults(); else refreshAllAdminData(); }
     function showToast(message, type = "error") {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
@@ -735,7 +794,6 @@
       }
     }
 
-    // ==================== بەڕێوەبردنی وێنەکانی پەزڵ ====================
     function compressPuzzleImage(file, size = 400) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -782,13 +840,7 @@
           imageData = urlInput;
         }
         const id = "pimg_" + Date.now();
-        await DB.set(`puzzleImages/${id}`, {
-          id,
-          title,
-          category,
-          image: imageData,
-          timestamp: Date.now()
-        });
+        await DB.set(`puzzleImages/${id}`, { id, title, category, image: imageData, timestamp: Date.now() });
         document.getElementById("puzzleImgTitle").value = "";
         document.getElementById("puzzleImgUrl").value = "";
         fileInput.value = "";
@@ -880,13 +932,14 @@
     }
 
     function switchAdminTab(tabName) {
-      const tabs = ["Overview", "Games", "Settings", "Levels", "Surveys", "HeartReqs", "Payments", "Complaints", "Users"];
+      const tabs = ["Overview", "Results", "Games", "Settings", "Levels", "Surveys", "Payments", "Complaints", "Users"];
       tabs.forEach(t => {
         const navEl = document.getElementById("nav" + t);
         const tabEl = document.getElementById("tab" + t);
         if (navEl) navEl.classList.toggle("active", t.toLowerCase() === tabName.toLowerCase());
         if (tabEl) tabEl.classList.toggle("hidden", t.toLowerCase() !== tabName.toLowerCase());
       });
+      if (tabName === "results") renderQuizResults();
       if (tabName === "payments") { renderPaymentMethodsAdmin(); renderMobileNumbersAdmin(); }
       if (tabName === "levels") { renderLevelsQuickControl(); loadLevelEditor(); updateLevel3SessionBox(); }
       if (tabName === "games") { refreshAllAdminData(); refreshPuzzleImages(); }
@@ -908,7 +961,8 @@
         ]);
         if (freshLevels) { levelsData = freshLevels; renderLevelsQuickControl(); }
         const users = Object.values(usersObj || {});
-        const parts = Object.values(partsObj || {});
+        const parts = Object.values(partsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        participationsCache = parts;
         const heartReqs = Object.values(heartReqsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         const heartTransfers = Object.values(heartTransfersObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         const logs = Object.values(logsObj || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -922,6 +976,7 @@
         document.getElementById("kpiParticipations").textContent = parts.length;
         document.getElementById("kpiPendingHearts").textContent = heartReqs.filter(r => r.status === "چاوەڕوانە").length;
 
+        renderQuizResults();
         updateLevel3SessionBox();
         renderGamesLeaderboard(users, gameScoresObj || {});
         refreshPuzzleImages();
@@ -933,6 +988,67 @@
         renderComplaints(complaints);
         renderUsers(users);
       } catch (e) {}
+    }
+
+    function isSameDay(ts, refDate = new Date()) {
+      if (!ts) return false;
+      const d = new Date(ts);
+      return d.getFullYear() === refDate.getFullYear() && d.getMonth() === refDate.getMonth() && d.getDate() === refDate.getDate();
+    }
+
+    function getLevelLabel(lvKey) {
+      if (lvKey === "level1") return "ئاستی یەکەم";
+      if (lvKey === "level2") return "ئاستی دووەم";
+      if (lvKey === "level3") return "ئاستی سێیەم";
+      return lvKey || "-";
+    }
+
+    function renderQuizResults() {
+      const tb = document.getElementById("quizResultsTable");
+      if (!tb) return;
+
+      const todayList = participationsCache.filter(p => isSameDay(p.timestamp));
+      const todayWinners = todayList.filter(p => p.isWinner || p.won || p.status === "براوە" || p.status === "winner");
+      const allWinners = participationsCache.filter(p => p.isWinner || p.won || p.status === "براوە" || p.status === "winner");
+
+      document.getElementById("resTodayCount").textContent = todayList.length;
+      document.getElementById("resTodayWinners").textContent = todayWinners.length;
+      document.getElementById("resTotalCount").textContent = participationsCache.length;
+      document.getElementById("resTotalWinners").textContent = allWinners.length;
+
+      const dateFilter = document.getElementById("resDateFilter")?.value || "today";
+      const levelFilter = document.getElementById("resLevelFilter")?.value || "all";
+      const winnerFilter = document.getElementById("resWinnerFilter")?.value || "all";
+
+      let filtered = participationsCache.slice();
+      if (dateFilter === "today") filtered = filtered.filter(p => isSameDay(p.timestamp));
+      if (levelFilter !== "all") filtered = filtered.filter(p => (p.level || p.levelKey) === levelFilter);
+      if (winnerFilter === "winners") filtered = filtered.filter(p => p.isWinner || p.won || p.status === "براوە" || p.status === "winner");
+
+      if (filtered.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ ئەنجامێک بۆ ئەم فلتەرە تۆمار نەکراوە</td></tr>';
+        document.getElementById("quizResultsMoreWrap").innerHTML = "";
+        return;
+      }
+
+      tb.innerHTML = filtered.slice(0, visibleCounts.results).map(p => {
+        const isWin = Boolean(p.isWinner || p.won || p.status === "براوە" || p.status === "winner");
+        const correct = p.correctCount ?? p.score ?? 0;
+        const totalQ = p.totalQuestions ? ` / ${p.totalQuestions}` : "";
+        const phone = p.phone || p.userPhone || "";
+        return `
+          <tr>
+            <td>${formatKurdishDate(p.timestamp)}</td>
+            <td><strong>${escapeHtml(p.userName || p.name || "-")}</strong></td>
+            <td><code>${escapeHtml(p.userId || "-")}</code><br><small style="color:var(--muted);">${escapeHtml(phone || "-")}</small></td>
+            <td>${escapeHtml(getLevelLabel(p.level || p.levelKey))}</td>
+            <td><strong style="color:#4ade80;">${escapeHtml(correct)}${escapeHtml(totalQ)}</strong></td>
+            <td>${isWin ? '<span class="badge badge-winner">🏆 براوە</span>' : '<span class="badge badge-closed">بەشداربوو</span>'}</td>
+            <td>${phone ? `<button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${escapeHtml(phone)}', 1)">+1 ❤️ دڵ</button>` : "-"}</td>
+          </tr>
+        `;
+      }).join("");
+      renderLoadMoreButton("quizResultsMoreWrap", "results", filtered.length);
     }
 
     function renderGamesLeaderboard(users, gameScoresObj) {
