@@ -444,15 +444,17 @@
         <div class="card">
           <h3>⚙️ ڕێکخستنی وردی ئاستەکان</h3>
           <div class="info-pill-box">
-            💡 <strong>یاسای ئاستی سێیەم:</strong> تا <strong>٥٠ پرسیار</strong>، هەر بەکارهێنەرێک <strong>٥ وەڵامی دروست</strong> بداتەوە ١ دڵ ❤️ دەباتەوە تا <strong>١٠ دڵ</strong> تەواو دەبێت.
+            💡 <strong>یاسای ئاستەکان:</strong> بۆ هەر ئاستێک دەتوانیت <strong>«ژمارەی براوەی داواکراو»</strong> دیاری بکەیت (بۆ نموونە ١ کەس یان ٢ کەس). تا ژمارەی بەپێوەماوان زیاتر بێت یاری بەردەوام دەبێت؛ کاتێک گەیشتە ئەو ژمارەیە ڕاستەوخۆ دەبنە براوە (بێ ئەوەی بچنە پرسیاری دواتر). ئەگەر کتوپڕ هەمووان هەڵەیان کرد و تەنیا ١ کەس مایەوە، هەر ئەو دەبێتە براوە.<br>
+            ❤️ <strong>یاسای ئاستی سێیەم:</strong> پرسیارەکان بە <strong>تێکەڵی (Shuffle)</strong> پیشان دەدرێن و هەر بەکارهێنەرێک تا <strong>پرسیاری شەشەم</strong> هەموو وەڵامەکانی بە دروستی بداتەوە، دەبێتە خاوەنی <strong>دڵێکی سوور</strong>.
           </div>
           <div class="grid-2">
             <div class="form-group"><label>هەڵبژاردنی ئاست</label><select id="editLevelSelect" onchange="loadLevelEditor()"></select></div>
             <div class="form-group"><label>دۆخی ئاست</label><select id="editLevelStatus"><option value="closed">داخراو / قفڵ (Closed)</option><option value="scheduled">بەپێی کاتی دیاریکراو (Scheduled)</option><option value="open">کراوە (Open)</option></select></div>
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
             <div class="form-group"><label>ناونیشانی ئاست</label><input type="text" id="editLevelTitle" /></div>
             <div class="form-group"><label>خەڵات</label><input type="text" id="editLevelPrize" /></div>
+            <div class="form-group"><label>🏆 ژمارەی براوەی داواکراو (بۆ ماوەی کۆتایی)</label><input type="number" id="editLevelWinnersCount" min="1" max="100" value="1" /></div>
           </div>
           <div class="grid-2">
             <div class="form-group"><label>کاتی دەستپێکردنی خول</label><input type="datetime-local" id="editLevelStartTime" /></div>
@@ -465,7 +467,10 @@
           <div class="form-group"><label>کورتە وەسف</label><input type="text" id="editLevelDesc" /></div>
 
           <div id="level3SessionBox" class="hidden" style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div><strong style="color:var(--accent);">❤️ دۆخی خولی چالاکی ئاستی سێیەم:</strong><div id="level3SessionSummary" style="font-size:0.84rem; color:var(--muted); margin-top:4px;">دابەشکراو: 0 / 10 دڵ</div></div>
+            <div>
+              <strong style="color:var(--accent);">❤️ دۆخی خولی چالاکی ئاستی سێیەم (تێکەڵکردنی پرسیارەکان چالاکە):</strong>
+              <div id="level3SessionSummary" style="font-size:0.84rem; color:var(--muted); margin-top:4px;">دابەشکراو: 0 / 10 دڵ | پرسیاری پێویست بۆ دڵ: 6 پرسیاری یەکەم</div>
+            </div>
             <button type="button" class="btn btn-warning btn-sm" onclick="startNewLevel3Session()">🔄 دەستپێکردنەوەی خولی نوێی ١٠ دڵ</button>
           </div>
 
@@ -617,6 +622,7 @@
     const ACTION_NAMES_KU = { follow:"فۆڵۆ کردن", like:"لایک کردن", subscribe:"سەبسکرایب کردن", add:"ئاد کردن", join:"جۆین کردن", join_whatsapp:"جۆینی گروپی واتسئاپ", visit:"کردنەوەی لینک" };
     const LEVEL3_MAX_HEARTS = 10;
     const LEVEL3_MAX_QUESTIONS = 50;
+    const LEVEL3_REQUIRED_STREAK_FOR_HEART = 6;
 
     let levelsData = {};
     let appSettingsCache = window.XalatClient.getNormalizedSettings();
@@ -1052,13 +1058,14 @@
         const badgeCls = status === "open" ? "badge-open" : status === "scheduled" ? "badge-pending" : "badge-closed";
         const badgeTxt = status === "open" ? "🟢 کراوە" : status === "scheduled" ? "⏳ بەکات" : "🔒 داخراو / قفڵ";
         const qCount = Array.isArray(lv.questions) ? lv.questions.length : 0;
+        const wCount = parseInt(lv.winnersCount || 1, 10) || 1;
         return `
           <div style="background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong style="font-size:0.95rem;">${escapeHtml(lv.title || k)}</strong>
               <span class="badge ${badgeCls}">${badgeTxt}</span>
             </div>
-            <div style="font-size:0.8rem; color:var(--muted);">ژمارەی پرسیارەکان: <strong>${qCount}</strong></div>
+            <div style="font-size:0.8rem; color:var(--muted);">ژمارەی پرسیارەکان: <strong>${qCount}</strong> | براوەی داواکراو: <strong>${wCount} کەس</strong></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
               <button type="button" class="btn btn-success btn-sm" style="flex:1;" onclick="quickSetLevelStatus('${k}', 'open')">کردنەوە</button>
               <button type="button" class="btn btn-danger btn-sm" style="flex:1;" onclick="quickSetLevelStatus('${k}', 'closed')">قفڵکردن</button>
@@ -1100,7 +1107,7 @@
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
       const sid = lv.sessionId || lv.startTime || "default_session";
       const count = Object.keys((lv.sessionRewards && lv.sessionRewards[sid]) || {}).length;
-      document.getElementById("level3SessionSummary").textContent = `دابەشکراو لەم خولەدا: ${count} / ${LEVEL3_MAX_HEARTS} دڵ | پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS}`;
+      document.getElementById("level3SessionSummary").textContent = `دابەشکراو لەم خولەدا: ${count} / ${LEVEL3_MAX_HEARTS} دڵ | پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS} | دڵی سوور: تا پرسیاری ${LEVEL3_REQUIRED_STREAK_FOR_HEART}`;
     }
     async function startNewLevel3Session() {
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
@@ -1115,6 +1122,7 @@
       const lv = levelsData[key] || DEFAULT_LEVELS[key];
       document.getElementById("editLevelTitle").value = lv.title || "";
       document.getElementById("editLevelPrize").value = lv.prize || "";
+      document.getElementById("editLevelWinnersCount").value = parseInt(lv.winnersCount || 1, 10) || 1;
       document.getElementById("editLevelDesc").value = lv.desc || "";
       document.getElementById("editLevelStatus").value = lv.status || "closed";
       document.getElementById("editLevelStartTime").value = lv.startTime || "";
@@ -1122,7 +1130,7 @@
       document.getElementById("editLevelLinkAction").value = lv.requiredLinkAction || "follow";
       document.getElementById("editLevelLink").value = lv.requiredLink || "";
       const qList = lv.questions || [];
-      document.getElementById("questionsBankHeading").textContent = key === "level3" ? `❓ بانکی پرسیارەکانی ئاستی سێیەم (${qList.length} / ${LEVEL3_MAX_QUESTIONS})` : `❓ پرسیارەکان (${qList.length})`;
+      document.getElementById("questionsBankHeading").textContent = key === "level3" ? `❓ بانکی پرسیارەکانی ئاستی سێیەم (${qList.length} / ${LEVEL3_MAX_QUESTIONS}) - تێکەڵکردنی خۆکار` : `❓ پرسیارەکان (${qList.length})`;
       updateLevel3SessionBox(); updateAutoTimePreview(); renderLevelQuestionsList(key, qList);
     }
     function updateAutoTimePreview() { document.getElementById("qTimeSec").value = calcAutoTime(document.getElementById("newQText").value); }
@@ -1130,9 +1138,31 @@
       const key = document.getElementById("editLevelSelect").value;
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const newStartTime = document.getElementById("editLevelStartTime").value;
-      const payload = { ...existing, title: document.getElementById("editLevelTitle").value.trim(), prize: document.getElementById("editLevelPrize").value.trim(), desc: document.getElementById("editLevelDesc").value.trim(), status: document.getElementById("editLevelStatus").value, startTime: newStartTime, requiredLinkPlatform: document.getElementById("editLevelLinkPlatform").value, requiredLinkAction: document.getElementById("editLevelLinkAction").value, requiredLink: document.getElementById("editLevelLink").value.trim(), updatedAt: Date.now() };
-      if (key === "level3" && newStartTime && newStartTime !== existing.startTime) { payload.sessionId = "l3_session_" + Date.now(); payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} }; }
-      levelsData[key] = payload; await DB.set(`levels/${key}`, payload); renderLevelsQuickControl(); updateLevel3SessionBox(); showToast("ڕێکخستنی ئاست پاشەکەوت کرا!", "success");
+      const winnersCount = Math.max(1, parseInt(document.getElementById("editLevelWinnersCount").value, 10) || 1);
+      const payload = {
+        ...existing,
+        title: document.getElementById("editLevelTitle").value.trim(),
+        prize: document.getElementById("editLevelPrize").value.trim(),
+        winnersCount: winnersCount,
+        desc: document.getElementById("editLevelDesc").value.trim(),
+        status: document.getElementById("editLevelStatus").value,
+        startTime: newStartTime,
+        requiredLinkPlatform: document.getElementById("editLevelLinkPlatform").value,
+        requiredLinkAction: document.getElementById("editLevelLinkAction").value,
+        requiredLink: document.getElementById("editLevelLink").value.trim(),
+        shuffleQuestions: key === "level3",
+        requiredCorrectForHeart: key === "level3" ? LEVEL3_REQUIRED_STREAK_FOR_HEART : null,
+        updatedAt: Date.now()
+      };
+      if (key === "level3" && newStartTime && newStartTime !== existing.startTime) {
+        payload.sessionId = "l3_session_" + Date.now();
+        payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} };
+      }
+      levelsData[key] = payload;
+      await DB.set(`levels/${key}`, payload);
+      renderLevelsQuickControl();
+      updateLevel3SessionBox();
+      showToast("ڕێکخستنی ئاست و ژمارەی براوە پاشەکەوت کرا!", "success");
     }
     async function addQuestionToLevel() {
       const key = document.getElementById("editLevelSelect").value;
