@@ -6,8 +6,8 @@
     <title>یارییەکانی خەڵات</title>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="config.js?v=15"></script>
-    <script src="script.js?v=15"></script>
+    <script src="config.js?v=16"></script>
+    <script src="script.js?v=16"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -364,17 +364,18 @@
             }
 
             if (typeof DB === "undefined") return;
-            const userPhone = localStorage.getItem("prsyar_user_phone") || (window.currentUser && window.currentUser.phone);
+            const userPhone = localStorage.getItem("prsyar_current_user_key") || (window.currentUser && window.currentUser.phone);
             const userId = localStorage.getItem("prsyar_user_id") || (window.currentUser && window.currentUser.id) || "";
             const userName = localStorage.getItem("prsyar_user_name") || (window.currentUser && window.currentUser.name) || "";
             if (!userPhone) return;
 
             const path = `gameScores/${todayKey}/${userPhone}`;
+            const me = await DB.get(`users/${userPhone}`).catch(() => null);
             try {
                 const existing = await DB.get(path);
                 const oldBest = existing ? (parseInt(existing.score || existing.highScore || 0, 10) || 0) : 0;
                 if (scoreVal > oldBest) {
-                    await DB.set(path, { phone: userPhone, id: userId, name: userName, score: scoreVal, highScore: scoreVal, dateKey: todayKey, updatedAt: Date.now() });
+                    await DB.set(path, { phone: userPhone, id: me?.id || userId, name: me?.name || userName, score: scoreVal, highScore: scoreVal, dateKey: todayKey, updatedAt: Date.now() });
                 }
             } catch (e) {}
         }

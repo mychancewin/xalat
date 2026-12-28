@@ -8,8 +8,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-  <script src="config.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="config.js?v=16"></script>
+  <script src="script.js?v=16"></script>
   <style>
     :root {
       --bg: #262527;
@@ -133,8 +134,12 @@
   <div id="adminLoginScreen" class="login-box">
     <h2>🔐 پانێڵی بەڕێوەبەر (Admin)</h2>
     <div class="form-group">
-      <label>کۆدی نهێنی ئەدمین</label>
-      <input type="password" id="adminPinInput" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter') adminLogin()" />
+      <label>ئیمەیڵی ئەدمین</label>
+      <input type="email" id="adminEmailInput" dir="ltr" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label>وشەی نهێنی</label>
+      <input type="password" id="adminPinInput" autocomplete="current-password" onkeydown="if(event.key==='Enter') adminLogin()" />
     </div>
     <button class="btn btn-primary" style="width:100%;" onclick="adminLogin()">چوونەژوورەوە</button>
   </div>
@@ -731,19 +736,43 @@
     function buildCityCheckboxes(containerId) { document.getElementById(containerId).innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${escapeHtml(c)}" ${c === "هەموویان" ? "checked" : ""} /> ${escapeHtml(c)}</label>`).join(""); }
     function getCheckedCities(containerId) { return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value); }
 
-    function adminLogin() {
-      const pin = document.getElementById("adminPinInput").value.trim();
-      if (typeof APP_CONFIG === "undefined" || pin !== APP_CONFIG.ADMIN_PIN) return showToast("کۆدی نهێنی ئەدمین هەڵەیە!");
-      sessionStorage.setItem("prsyar_admin_auth", "1");
+    async function adminLogin() {
+      const email = document.getElementById("adminEmailInput").value.trim();
+      const pass = document.getElementById("adminPinInput").value;
+      try { await firebase.auth().signInWithEmailAndPassword(email, pass); }
+      catch (e) { showToast("ئیمەیڵ یان وشەی نهێنی هەڵەیە."); }
+    }
+    async function adminLogout() { if (adminSyncTimer) clearInterval(adminSyncTimer); await firebase.auth().signOut(); location.reload(); }
+    let adminStarted = false;
+    firebase.auth().onAuthStateChanged(async (user) => {
+      if (!user || adminStarted) return;
+      let ok = false;
+      try { ok = (await DB.get(`admins/${user.uid}`)) === true; } catch (e) {}
+      if (!ok) { await firebase.auth().signOut(); return showToast("ئەم هەژمارە ئەدمین نییە."); }
+      adminStarted = true;
       document.getElementById("adminLoginScreen").classList.add("hidden");
       document.getElementById("adminDashboard").classList.remove("hidden");
       initAdmin();
+    });
+
+    // پرسیارەکانی ئاستی ١ و ٢ لە questionBank دەمێننەوە (شاراوە لە یاریزان)
+    async function loadLevels() {
+      const [levels, bank] = await Promise.all([DB.get("levels"), DB.get("questionBank")]);
+      if (!levels) return null;
+      for (const k of ["level1", "level2"]) {
+        if (!levels[k]) continue;
+        const hidden = bank && bank[k] ? Object.values(bank[k]) : null;
+        const old = levels[k].questions ? Object.values(levels[k].questions) : null;
+        if (old) await saveLevel(k, { ...levels[k], questions: hidden || old });
+        levels[k].questions = hidden || old || [];
+      }
+      return levels;
     }
-    function adminLogout() { sessionStorage.removeItem("prsyar_admin_auth"); if (adminSyncTimer) clearInterval(adminSyncTimer); location.reload(); }
-    if (sessionStorage.getItem("prsyar_admin_auth") === "1") {
-      document.getElementById("adminLoginScreen").classList.add("hidden");
-      document.getElementById("adminDashboard").classList.remove("hidden");
-      setTimeout(initAdmin, 50);
+    async function saveLevel(key, data) {
+      if (key === "level3") return DB.set(`levels/${key}`, data);
+      const { questions = [], ...meta } = data;
+      await DB.set(`questionBank/${key}`, questions);
+      await DB.set(`levels/${key}`, { ...meta, questionCount: questions.length });
     }
 
     async function initAdmin() {
@@ -753,7 +782,7 @@
       const fcmInput = document.getElementById("fcmServerUrl");
       if (fcmInput) fcmInput.value = getFcmServerEndpoint();
 
-      const [existingLevels, existingSettings] = await Promise.all([DB.get("levels"), DB.get("settings/appSettings")]);
+      const [existingLevels, existingSettings] = await Promise.all([loadLevels(), DB.get("settings/appSettings")]);
       if (!existingLevels) { await DB.set("levels", DEFAULT_LEVELS); levelsData = JSON.parse(JSON.stringify(DEFAULT_LEVELS)); }
       else levelsData = existingLevels;
 
@@ -869,10 +898,10 @@
         }
         wrap.innerHTML = list.map(item => `
           <div class="puzzle-item-card">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" onclick="openImageModal(this.src, '${escapeHtml(item.title)}')" />
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" onclick="openImageModal(this.src, '${jsArg(item.title)}')" />
             <div class="p-title">${escapeHtml(item.title)}</div>
             <div class="p-cat">${escapeHtml(item.category || "گشتی")}</div>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deletePuzzleImage('${escapeHtml(item.id)}')">🗑️ سڕینەوە</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deletePuzzleImage('${jsArg(item.id)}')">🗑️ سڕینەوە</button>
           </div>
         `).join("");
       } catch (e) {}
@@ -957,7 +986,7 @@
         const [usersObj, partsObj, heartReqsObj, heartTransfersObj, logsObj, promoObj, surveysObj, responsesObj, complaintsObj, presenceObj, freshLevels, fcmTokensObj, gameScoresObj] = await Promise.all([
           DB.get("users"), DB.get("participations"), DB.get("heartRequests"), DB.get("heartTransfers"), DB.get("logs"),
           DB.get("promoLinks"), DB.get("surveys"), DB.get("surveyResponses"), DB.get("complaints"),
-          DB.get("presence"), DB.get("levels"), DB.get("fcmTokens"), DB.get("gameScores")
+          DB.get("presence"), loadLevels(), DB.get("fcmTokens"), DB.get("gameScores")
         ]);
         if (freshLevels) { levelsData = freshLevels; renderLevelsQuickControl(); }
         const users = Object.values(usersObj || {});
@@ -1044,7 +1073,7 @@
             <td>${escapeHtml(getLevelLabel(p.level || p.levelKey))}</td>
             <td><strong style="color:#4ade80;">${escapeHtml(correct)}${escapeHtml(totalQ)}</strong></td>
             <td>${isWin ? '<span class="badge badge-winner">🏆 براوە</span>' : '<span class="badge badge-closed">بەشداربوو</span>'}</td>
-            <td>${phone ? `<button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${escapeHtml(phone)}', 1)">+1 ❤️ دڵ</button>` : "-"}</td>
+            <td>${phone ? `<button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${jsArg(phone)}', 1)">+1 ❤️ دڵ</button>` : "-"}</td>
           </tr>
         `;
       }).join("");
@@ -1057,8 +1086,8 @@
       if (!tb) return;
 
       const list = users.map(u => {
-        const scoreEntry = gameScoresObj[u.phone] || gameScoresObj[u.id] || {};
-        const score = parseInt(u.gameScore || u.snakeHighScore || scoreEntry.score || scoreEntry.highScore || 0, 10) || 0;
+        const scoreEntry = (gameScoresObj[window.XalatClient.getTodayKey()] || {})[u.phone] || {};
+        const score = parseInt(scoreEntry.score || scoreEntry.highScore || 0, 10) || 0;
         return { ...u, displayScore: score };
       }).sort((a, b) => b.displayScore - a.displayScore);
 
@@ -1080,8 +1109,8 @@
           <td><strong>${parseInt(u.balance || 0, 10).toLocaleString()}</strong> دینار</td>
           <td>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${escapeHtml(u.phone)}', 1)">+1 ❤️ دڵ</button>
-              <button class="btn btn-warning btn-sm" onclick="giveGameRewardBalance('${escapeHtml(u.phone)}', 500)">+500 دینار</button>
+              <button class="btn btn-success btn-sm" onclick="giveGameRewardHeart('${jsArg(u.phone)}', 1)">+1 ❤️ دڵ</button>
+              <button class="btn btn-warning btn-sm" onclick="giveGameRewardBalance('${jsArg(u.phone)}', 500)">+500 دینار</button>
             </div>
           </td>
         </tr>
@@ -1108,6 +1137,7 @@
       refreshAllAdminData();
     }
 
+    function jsArg(v) { return String(v ?? "").replace(/[^\w\u0600-\u06FF .-]/g, ch => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0")); }
     function escapeHtml(str) { return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
     async function sendNotification() {
@@ -1126,7 +1156,7 @@
         const isImmediate = !scheduledTs || scheduledTs <= Date.now();
         await DB.set(`notifications/${id}`, { id, title, targetLevel, message, scheduledTime: scheduledTime || "", scheduledTs: scheduledTs || null, deliverNow: isImmediate, sendPush: shouldSendPush, showCloseAfterMs: 10000, autoDismissMs: 15000, timestamp: Date.now() });
         if (shouldSendPush && isImmediate && fcmEndpoint && cachedFcmTokens.length > 0) {
-          try { await fetch(fcmEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, body: message, message, targetLevel, tokens: cachedFcmTokens }) }); } catch (e) {}
+          try { await fetch(fcmEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await firebase.auth().currentUser.getIdToken() }, body: JSON.stringify({ title, body: message, message, targetLevel, tokens: cachedFcmTokens }) }); } catch (e) {}
         }
         await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel}): ${message}`, "ADMIN", "بەڕێوەبەر");
         document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifScheduleTime").value = "";
@@ -1154,7 +1184,7 @@
     function renderPromoLinks(promos) {
       const tb = document.getElementById("promoLinksTable");
       if (promos.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ لینکێک زیاد نەکراوە</td></tr>'; document.getElementById("promoLinksMoreWrap").innerHTML = ""; return; }
-      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => `<tr><td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(ACTION_NAMES_KU[lk.actionType] || "سەردان")}</small></td><td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td><td>${lk.viewsCount || 0}${lk.maxViews ? " / " + lk.maxViews : ""}</td><td>${lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور"}</td><td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${escapeHtml(lk.id)}')">سڕینەوە</button></td></tr>`).join("");
+      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => `<tr><td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(ACTION_NAMES_KU[lk.actionType] || "سەردان")}</small></td><td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td><td>${Number(lk.viewsCount) || 0}${lk.maxViews ? " / " + Number(lk.maxViews) : ""}</td><td>${lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور"}</td><td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${jsArg(lk.id)}')">سڕینەوە</button></td></tr>`).join("");
       renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length);
     }
     async function deletePromoLink(id) { await DB.remove(`promoLinks/${id}`); showToast("لینک سڕایەوە.", "info"); refreshAllAdminData(); }
@@ -1196,7 +1226,7 @@
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const updated = { ...existing, status: newStatus, updatedAt: Date.now() };
       levelsData[key] = updated;
-      await DB.set(`levels/${key}`, updated);
+      await saveLevel(key, updated);
       renderLevelsQuickControl();
       if (document.getElementById("editLevelSelect").value === key) {
         document.getElementById("editLevelStatus").value = newStatus;
@@ -1240,6 +1270,10 @@
       document.getElementById("editLevelPrize").value = lv.prize || "";
       document.getElementById("editLevelWinnersCount").value = parseInt(lv.winnersCount || 1, 10) || 1;
       document.getElementById("editLevelDesc").value = lv.desc || "";
+      const winInput = document.getElementById("editLevelWinnersCount");
+      winInput.disabled = key !== "level2";
+      winInput.max = key === "level2" ? 3 : 1;
+      if (key !== "level2") winInput.value = 1; else winInput.value = Math.min(3, Number(winInput.value) || 1);
       document.getElementById("editLevelStatus").value = lv.status || "closed";
       document.getElementById("editLevelStartTime").value = lv.startTime || "";
       document.getElementById("editLevelLinkPlatform").value = lv.requiredLinkPlatform || "";
@@ -1254,7 +1288,7 @@
       const key = document.getElementById("editLevelSelect").value;
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const newStartTime = document.getElementById("editLevelStartTime").value;
-      const winnersCount = Math.max(1, parseInt(document.getElementById("editLevelWinnersCount").value, 10) || 1);
+      const winnersCount = key === "level2" ? Math.min(3, Math.max(1, parseInt(document.getElementById("editLevelWinnersCount").value, 10) || 1)) : 1;
       const payload = {
         ...existing,
         title: document.getElementById("editLevelTitle").value.trim(),
@@ -1275,7 +1309,7 @@
         payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} };
       }
       levelsData[key] = payload;
-      await DB.set(`levels/${key}`, payload);
+      await saveLevel(key, payload);
       renderLevelsQuickControl();
       updateLevel3SessionBox();
       showToast("ڕێکخستنی ئاست و ژمارەی براوە پاشەکەوت کرا!", "success");
@@ -1289,7 +1323,7 @@
       const opts = [0, 1, 2, 3].map(i => document.getElementById("opt" + i).value.trim());
       if (!q || opts.some(o => !o)) return showToast("تکایە پرسیار و هەر ٤ هەڵبژاردەکە بنووسە.");
       const updatedQs = [...currentQs, { id: "q_" + Date.now(), q, options: opts, correct: parseInt(document.getElementById("correctOptIndex").value, 10), time: parseInt(document.getElementById("qTimeSec").value, 10) || calcAutoTime(q) }];
-      levelsData[key] = { ...existing, questions: updatedQs }; await DB.set(`levels/${key}`, levelsData[key]);
+      levelsData[key] = { ...existing, questions: updatedQs }; await saveLevel(key, levelsData[key]);
       document.getElementById("newQText").value = ""; [0, 1, 2, 3].forEach(i => document.getElementById("opt" + i).value = "");
       loadLevelEditor(); showToast("پرسیار زیادکرا!", "success");
     }
@@ -1324,18 +1358,18 @@
       let toAdd = key === "level3" ? items.slice(0, Math.max(0, LEVEL3_MAX_QUESTIONS - currentQs.length)) : items;
       if (toAdd.length === 0) return showToast("بانکی پرسیارەکان پڕە.");
       const updatedQs = [...currentQs, ...toAdd.map((item, idx) => ({ id: `q_${Date.now()}_${idx}`, ...item }))];
-      levelsData[key] = { ...existing, questions: updatedQs }; await DB.set(`levels/${key}`, levelsData[key]);
+      levelsData[key] = { ...existing, questions: updatedQs }; await saveLevel(key, levelsData[key]);
       document.getElementById("bulkQuestionsInput").value = ""; loadLevelEditor(); showToast(`${toAdd.length} پرسیار زیادکرا!`, "success");
     }
     function renderLevelQuestionsList(levelKey, questions) {
       const wrap = document.getElementById("levelQuestionsList");
       if (!questions || questions.length === 0) { wrap.innerHTML = '<div class="empty">هیچ پرسیارێک نییە.</div>'; return; }
-      wrap.innerHTML = questions.map((item, idx) => `<div class="question-item"><div><strong>${idx + 1}. ${escapeHtml(item.q)}</strong><br><small style="color:var(--muted);">ڕاست: ${escapeHtml(item.options[item.correct])} | ${escapeHtml(item.time)}چ</small></div><button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${escapeHtml(levelKey)}', ${idx})">سڕینەوە</button></div>`).join("");
+      wrap.innerHTML = questions.map((item, idx) => `<div class="question-item"><div><strong>${idx + 1}. ${escapeHtml(item.q)}</strong><br><small style="color:var(--muted);">ڕاست: ${escapeHtml(item.options[item.correct])} | ${escapeHtml(item.time)}چ</small></div><button class="btn btn-danger btn-sm" onclick="deleteQuestionFromLevel('${jsArg(levelKey)}', ${idx})">سڕینەوە</button></div>`).join("");
     }
     async function deleteQuestionFromLevel(levelKey, idx) {
       const existing = levelsData[levelKey];
       levelsData[levelKey] = { ...existing, questions: existing.questions.filter((_, i) => i !== idx) };
-      await DB.set(`levels/${levelKey}`, levelsData[levelKey]); loadLevelEditor(); showToast("پرسیار سڕایەوە.", "info");
+      await saveLevel(levelKey, levelsData[levelKey]); loadLevelEditor(); showToast("پرسیار سڕایەوە.", "info");
     }
 
     async function createSurvey() {
@@ -1353,7 +1387,7 @@
       wrap.innerHTML = surveys.map(sv => {
         const votes = Object.values(responsesObj[sv.id] || {});
         const counts = {}; sv.options.forEach(o => counts[o] = 0); votes.forEach(v => { counts[v.answer] = (counts[v.answer] || 0) + 1; });
-        return `<div class="question-item" style="display:block; margin-bottom:12px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>📊 ${escapeHtml(sv.title)}</strong><button class="btn btn-danger btn-sm" onclick="deleteSurvey('${escapeHtml(sv.id)}')">سڕینەوە</button></div><p style="margin:6px 0; color:var(--muted);">${escapeHtml(sv.question)}</p><ul style="padding-right:18px;">${sv.options.map(o => `<li>${escapeHtml(o)}: <strong>${counts[o] || 0}</strong></li>`).join("")}</ul></div>`;
+        return `<div class="question-item" style="display:block; margin-bottom:12px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>📊 ${escapeHtml(sv.title)}</strong><button class="btn btn-danger btn-sm" onclick="deleteSurvey('${jsArg(sv.id)}')">سڕینەوە</button></div><p style="margin:6px 0; color:var(--muted);">${escapeHtml(sv.question)}</p><ul style="padding-right:18px;">${sv.options.map(o => `<li>${escapeHtml(o)}: <strong>${counts[o] || 0}</strong></li>`).join("")}</ul></div>`;
       }).join("");
     }
     async function deleteSurvey(id) { await DB.remove(`surveys/${id}`); await DB.remove(`surveyResponses/${id}`); refreshAllAdminData(); }
@@ -1363,14 +1397,14 @@
       if (reqs.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ داواکارییەکی کڕینی دڵ نییە</td></tr>'; document.getElementById("heartReqsMoreWrap").innerHTML = ""; return; }
       tb.innerHTML = reqs.slice(0, visibleCounts.heartReqs).map(r => {
         const badgeCls = r.status === "پەسەندکرا" ? "badge-open" : r.status === "ڕەتکرایەوە" ? "badge-closed" : "badge-pending";
-        return `<tr><td>${formatKurdishDate(r.timestamp)}</td><td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td><td>${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)</td><td>${r.hearts || 1} دڵ ❤️<br><small>${Number(r.amount || 0).toLocaleString()} دینار</small></td><td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" onclick="openImageModal(this.src, 'پسووڵە')" />` : "-"}</td><td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td><td>${r.status === "چاوەڕوانە" ? `<button class="btn btn-success btn-sm" onclick="approveHeartReq('${escapeHtml(r.id)}')">پەسەندکردن</button> <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${escapeHtml(r.id)}')">ڕەتکردنەوە</button>` : "-"}</td></tr>`;
+        return `<tr><td>${formatKurdishDate(r.timestamp)}</td><td>${escapeHtml(r.senderUserName || r.userName || "-")}<br><code>${escapeHtml(r.senderUserId || r.userId || "-")}</code></td><td>${escapeHtml(r.targetUserName || "-")} (<code>${escapeHtml(r.targetUserId || "-")}</code>)</td><td>${Number(r.hearts) || 1} دڵ ❤️<br><small>${Number(r.amount || 0).toLocaleString()} دینار</small></td><td>${r.image ? `<img src="${escapeHtml(r.image)}" class="receipt-thumb" onclick="openImageModal(this.src, 'پسووڵە')" />` : "-"}</td><td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td><td>${r.status === "چاوەڕوانە" ? `<button class="btn btn-success btn-sm" onclick="approveHeartReq('${jsArg(r.id)}')">پەسەندکردن</button> <button class="btn btn-danger btn-sm" onclick="rejectHeartReq('${jsArg(r.id)}')">ڕەتکردنەوە</button>` : "-"}</td></tr>`;
       }).join("");
       renderLoadMoreButton("heartReqsMoreWrap", "heartReqs", reqs.length);
     }
     function renderHeartTransfers(transfers) {
       const tb = document.getElementById("heartTransfersTable");
       if (transfers.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ناردنێکی دڵ تۆمار نەکراوە</td></tr>'; document.getElementById("heartTransfersMoreWrap").innerHTML = ""; return; }
-      tb.innerHTML = transfers.slice(0, visibleCounts.heartTransfers).map(t => `<tr><td>${formatKurdishDate(t.timestamp)}</td><td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td><td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td><td><strong>${t.hearts || 0} ❤️</strong></td></tr>`).join("");
+      tb.innerHTML = transfers.slice(0, visibleCounts.heartTransfers).map(t => `<tr><td>${formatKurdishDate(t.timestamp)}</td><td>${escapeHtml(t.fromUserName || "-")} (<code>${escapeHtml(t.fromUserId || "-")}</code>)</td><td>${escapeHtml(t.toUserName || "-")} (<code>${escapeHtml(t.toUserId || "-")}</code>)</td><td><strong>${Number(t.hearts) || 0} ❤️</strong></td></tr>`).join("");
       renderLoadMoreButton("heartTransfersMoreWrap", "heartTransfers", transfers.length);
     }
     async function approveHeartReq(reqId) {
@@ -1407,7 +1441,7 @@
       const tb = document.getElementById("paymentMethodsTable");
       const list = Object.values((await DB.get("paymentMethods")) || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       if (list.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ جزدانێک نییە.</td></tr>'; return; }
-      tb.innerHTML = list.map(pm => `<tr><td><strong>${escapeHtml(pm.name)}</strong></td><td><code>${escapeHtml(pm.number || "-")}</code></td><td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${escapeHtml(pm.name)}')" />` : "-"}</td><td>${escapeHtml(pm.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${escapeHtml(pm.id)}')">سڕینەوە</button></td></tr>`).join("");
+      tb.innerHTML = list.map(pm => `<tr><td><strong>${escapeHtml(pm.name)}</strong></td><td><code>${escapeHtml(pm.number || "-")}</code></td><td>${pm.barcodeImage ? `<img src="${escapeHtml(pm.barcodeImage)}" class="barcode-thumb" onclick="openImageModal(this.src, '${jsArg(pm.name)}')" />` : "-"}</td><td>${escapeHtml(pm.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePaymentMethod('${jsArg(pm.id)}')">سڕینەوە</button></td></tr>`).join("");
     }
     async function deletePaymentMethod(id) { await DB.remove(`paymentMethods/${id}`); showToast("سڕایەوە.", "info"); renderPaymentMethodsAdmin(); }
 
@@ -1428,14 +1462,14 @@
       if (!tb) return;
       const list = Object.values((await DB.get("mobileNumbers")) || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       if (list.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ ژمارە مۆبایلێک نییە.</td></tr>'; return; }
-      tb.innerHTML = list.map(m => `<tr><td><strong>${escapeHtml(m.operator || "-")}</strong></td><td><code dir="ltr">${escapeHtml(m.phone || "-")}</code></td><td>${escapeHtml(m.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deleteMobileNumber('${escapeHtml(m.id)}')">سڕینەوە</button></td></tr>`).join("");
+      tb.innerHTML = list.map(m => `<tr><td><strong>${escapeHtml(m.operator || "-")}</strong></td><td><code dir="ltr">${escapeHtml(m.phone || "-")}</code></td><td>${escapeHtml(m.note || "-")}</td><td><button class="btn btn-danger btn-sm" onclick="deleteMobileNumber('${jsArg(m.id)}')">سڕینەوە</button></td></tr>`).join("");
     }
     async function deleteMobileNumber(id) { await DB.remove(`mobileNumbers/${id}`); showToast("سڕایەوە.", "info"); renderMobileNumbersAdmin(); }
 
     function renderComplaints(complaints) {
       const tb = document.getElementById("complaintsTable");
       if (complaints.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ سکاڵایەک نییە</td></tr>'; document.getElementById("complaintsMoreWrap").innerHTML = ""; return; }
-      tb.innerHTML = complaints.slice(0, visibleCounts.complaints).map(c => `<tr><td>${formatKurdishDate(c.timestamp)}</td><td>${escapeHtml(c.userName)}</td><td><code>${escapeHtml(c.userPhone)}</code></td><td>${escapeHtml(c.contactMethod || "-")}</td><td style="max-width:260px;">${escapeHtml(c.message)}</td><td><span class="badge ${c.status === "بینراوە" ? "badge-open" : "badge-pending"}">${escapeHtml(c.status || "نوێ")}</span></td><td>${c.status !== "بینراوە" ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${escapeHtml(c.id)}')">بینراوە</button>` : "-"}</td></tr>`).join("");
+      tb.innerHTML = complaints.slice(0, visibleCounts.complaints).map(c => `<tr><td>${formatKurdishDate(c.timestamp)}</td><td>${escapeHtml(c.userName)}</td><td><code>${escapeHtml(c.userPhone)}</code></td><td>${escapeHtml(c.contactMethod || "-")}</td><td style="max-width:260px;">${escapeHtml(c.message)}</td><td><span class="badge ${c.status === "بینراوە" ? "badge-open" : "badge-pending"}">${escapeHtml(c.status || "نوێ")}</span></td><td>${c.status !== "بینراوە" ? `<button class="btn btn-success btn-sm" onclick="markComplaintSeen('${jsArg(c.id)}')">بینراوە</button>` : "-"}</td></tr>`).join("");
       renderLoadMoreButton("complaintsMoreWrap", "complaints", complaints.length);
     }
     async function markComplaintSeen(id) { await DB.update(`complaints/${id}`, { status: "بینراوە" }); showToast("بینراوە.", "success"); refreshAllAdminData(); }
@@ -1444,7 +1478,7 @@
       const tb = document.getElementById("usersTable");
       if (users.length === 0) { tb.innerHTML = '<tr><td colspan="7" class="empty">هیچ بەکارهێنەرێک نییە</td></tr>'; document.getElementById("usersMoreWrap").innerHTML = ""; return; }
       const maxHearts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
-      tb.innerHTML = users.slice(0, visibleCounts.users).map(u => `<tr><td><code>${escapeHtml(u.id)}</code></td><td><strong>${escapeHtml(u.name)}</strong> ${hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : ""}</td><td><code>${escapeHtml(u.phone)}</code></td><td>${escapeHtml(u.city || "-")} | ${escapeHtml(u.birthYear || "-")}</td><td><strong>${parseInt(u.balance || 0, 10).toLocaleString()}</strong> دينار</td><td><strong>${Math.min(maxHearts, u.hearts || 0)} ❤️</strong></td><td><button class="btn btn-success btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', 1)">+1 ❤️</button> <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${escapeHtml(u.phone)}', -1)">-1 ❤️</button></td></tr>`).join("");
+      tb.innerHTML = users.slice(0, visibleCounts.users).map(u => `<tr><td><code>${escapeHtml(u.id)}</code></td><td><strong>${escapeHtml(u.name)}</strong> ${hasFcmToken(u) ? `<span class="badge badge-fcm">Push ✓</span>` : ""}</td><td><code>${escapeHtml(u.phone)}</code></td><td>${escapeHtml(u.city || "-")} | ${escapeHtml(u.birthYear || "-")}</td><td><strong>${parseInt(u.balance || 0, 10).toLocaleString()}</strong> دينار</td><td><strong>${Math.min(maxHearts, u.hearts || 0)} ❤️</strong></td><td><button class="btn btn-success btn-sm" onclick="adjustUserHearts('${jsArg(u.phone)}', 1)">+1 ❤️</button> <button class="btn btn-danger btn-sm" onclick="adjustUserHearts('${jsArg(u.phone)}', -1)">-1 ❤️</button></td></tr>`).join("");
       renderLoadMoreButton("usersMoreWrap", "users", users.length);
     }
     async function adjustUserHearts(phone, delta) {

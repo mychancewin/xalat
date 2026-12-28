@@ -12,7 +12,7 @@ const firebaseConfig = {
 
 (function () {
   const PUSH_SERVER_URL = "https://push-server-6jbz.onrender.com";
-  const SMS_WEBHOOK_SECRET = "XALAT_SMS_WEBHOOK_SECRET";
+  const SMS_WEBHOOK_SECRET = "";
 
   const APP_CONFIG = {
     appName: "پرسیار و خەڵات",
@@ -20,10 +20,9 @@ const firebaseConfig = {
     serverUrl: PUSH_SERVER_URL,
     FCM_SERVER_URL: PUSH_SERVER_URL + "/send-notification",
     PUSH_API_URL: PUSH_SERVER_URL + "/api/send-push",
-    FCM_VAPID_KEY: "",
+    FCM_VAPID_KEY: "BEHUENMHfssQMmFLH2w7fr0CdV-VIkt0RLmp1xy-xgCUMl96CupiyQ3B41LJM1vx_ycqwYM14F8_q9EqUumufEk", //
     webhookSecretHeader: "x-webhook-secret",
     smsWebhookSecret: SMS_WEBHOOK_SECRET,
-    ADMIN_PIN: "00808080",
     MAX_HEARTS: 10,
     PAGE_SIZE: 20,
     ENTRY_LOCK_SEC: 15,
@@ -73,7 +72,7 @@ const firebaseConfig = {
     level3: {
       id: "level3",
       title: "ئاستی سێیەم (خەڵاتی ١٠ دڵ)",
-      prize: "١ دڵ ❤️ بۆ هەر ٥ وەڵامی ڕاست",
+      prize: "١ دڵ ❤️ بۆ هەر ٦ وەڵامی ڕاست",
       desc: "بانکی تا ٥٠ پرسیار و ١٠ دڵ بۆ هەر خولێک",
       status: "closed",
       startTime: "",

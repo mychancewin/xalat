@@ -105,9 +105,9 @@
     s.enableReferralReward = s.enableReferralReward !== false;
     s.enableHeartPurchase = s.enableHeartPurchase !== false;
     s.enableHeartTransfer = s.enableHeartTransfer !== false;
-    s.referralRewardAmount = Math.max(0, parseInt(s.referralRewardAmount, 10) || 250);
+    s.referralRewardAmount = Math.max(0, (Number.isFinite(parseInt(s.referralRewardAmount, 10)) ? parseInt(s.referralRewardAmount, 10) : 250));
     s.referralWeeklyCap = Math.max(1, parseInt(s.referralWeeklyCap, 10) || 20);
-    s.minBalanceToBuyHeart = Math.max(0, parseInt(s.minBalanceToBuyHeart, 10) || 1000);
+    s.minBalanceToBuyHeart = Math.max(0, (Number.isFinite(parseInt(s.minBalanceToBuyHeart, 10)) ? parseInt(s.minBalanceToBuyHeart, 10) : 1000));
     if (!Array.isArray(s.dailyRewards) || s.dailyRewards.length !== 7) {
       s.dailyRewards = [...DEFAULT_APP_SETTINGS.dailyRewards];
     } else {

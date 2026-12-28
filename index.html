@@ -7,7 +7,7 @@
   <!-- ناو و وێنەی سەر لینک بۆ WhatsApp, Facebook, Telegram -->
   <meta property="og:title" content="خەڵات - خەڵاتەکان چاوەڕێتن !" />
   <meta property="og:description" content="بەشداری لە یارییەکاندا بکە، وەڵامی ڕاست بزانە و پارەی کاش و مۆبایل ببەرەوە !" />
-  <meta property="og:image" content="https://mychancewin.github.io/xalat/preview.jpg" />
+  <meta property="og:image" content="https://mychancewin.github.io/xalat/preview.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:url" content="https://mychancewin.github.io/xalat/" />
@@ -31,8 +31,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-  <script src="config.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="config.js?v=16"></script>
+  <script src="script.js?v=16"></script>
   <style>
     :root {
       --bg: #140A29; --bg-soft: #221242; --card: rgba(34, 21, 66, 0.78); --card-light: rgba(54, 34, 99, 0.65);
@@ -694,7 +694,8 @@
     ];
     const DAY_NAMES_KU = ["شەممە","یەکش","دووش","سێش","چوارش","پێنجش","هەینی"];
     const SOCIAL_STYLES = { facebook:{cls:"social-facebook",icon:"📘",name:"فەیسبووک"}, instagram:{cls:"social-instagram",icon:"📸",name:"ئینستاگرام"}, tiktok:{cls:"social-tiktok",icon:"🎵",name:"تیکتۆک"}, youtube:{cls:"social-youtube",icon:"▶️",name:"یوتیوب"}, snapchat:{cls:"social-snapchat",icon:"👻",name:"سناپچات"}, telegram:{cls:"social-telegram",icon:"✈️",name:"تێلیگرام"}, whatsapp:{cls:"social-whatsapp",icon:"💬",name:"واتسئاپ"}, x:{cls:"social-x",icon:"✖️",name:"ئێکس"}, other:{cls:"social-other",icon:"🔗",name:"لینک"} };
-    const LEVEL3_TARGET_CORRECT = 5;
+    const LEVEL3_TARGET_CORRECT = 6;
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
     const LEVEL3_MAX_HEARTS_PER_SESSION = 10;
     const MIN_BIRTH_YEAR = 1940, MAX_BIRTH_YEAR = 2017;
     const MIN_PASSWORD_LEN = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MIN_PASSWORD_LEN) ? APP_CONFIG.MIN_PASSWORD_LEN : 4;
@@ -734,9 +735,9 @@
     async function requestServerOtp(phone, purpose = "register") { return await window.XalatClient.sendOtp(phone, purpose); }
     async function verifyServerOtp(phone, code, purpose = "register") { return await window.XalatClient.verifyOtp(phone, code, purpose); }
     function initFirebaseAuthClient() { if (!window.firebase || !APP_CONFIG.FIREBASE_CONFIG || !APP_CONFIG.FIREBASE_CONFIG.apiKey || APP_CONFIG.FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") return null; if (!firebase.apps.length) firebase.initializeApp(APP_CONFIG.FIREBASE_CONFIG); return firebase.auth(); }
-    function initFirebaseMessagingClient() { if (!window.firebase || typeof firebase.messaging !== "function" || !firebase.apps.length) return null; try { const m = firebase.messaging(); m.onMessage((p) => { if (!currentUser || !currentUserKey || shouldSuppressNotificationsNow()) return; const body = (p && p.notification && p.notification.body) || (p && p.data && p.data.message) || ""; if (body) showInAppNotifBanner(`🔔 <strong>خەڵات:</strong> ${body}`); }); return m; } catch (e) { return null; } }
+    function initFirebaseMessagingClient() { if (!window.firebase || typeof firebase.messaging !== "function" || !firebase.apps.length) return null; try { const m = firebase.messaging(); m.onMessage((p) => { if (!currentUser || !currentUserKey || shouldSuppressNotificationsNow()) return; const body = (p && p.notification && p.notification.body) || (p && p.data && p.data.message) || ""; if (body) showInAppNotifBanner(`🔔 <strong>خەڵات:</strong> ${esc(body)}`); }); return m; } catch (e) { return null; } }
     function populateBirthYearSelects() { const years = []; for (let y = MAX_BIRTH_YEAR; y >= MIN_BIRTH_YEAR; y--) years.push(y); const reg = document.getElementById("regBirthYear"), prof = document.getElementById("profBirthYear"); if (reg) reg.innerHTML = '<option value="">هەڵبژێرە...</option>' + years.map(y => `<option value="${y}">${y}</option>`).join(""); if (prof) prof.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join(""); }
-    function showToast(msg, type = "error") { const c = document.getElementById("toastContainer"), t = document.createElement("div"); t.className = `toast-item toast-${type}`; t.innerHTML = `<span>${type==="success"?"✅":type==="info"?"🔔":"⚠️"}</span><span>${msg}</span>`; c.appendChild(t); setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 4200); }
+    function showToast(msg, type = "error") { const c = document.getElementById("toastContainer"), t = document.createElement("div"); t.className = `toast-item toast-${type}`; t.innerHTML = `<span>${type==="success"?"✅":type==="info"?"🔔":"⚠️"}</span><span>${esc(msg)}</span>`; c.appendChild(t); setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 4200); }
     function formatPhoneInput(i) { i.value = i.value.replace(/[^0-9]/g, "").slice(0, 11); }
     function isValidIraqiPhone(p) { return /^07\d{9}$/.test(p); }
     function isValidPassword(p) { return typeof p === "string" && p.trim().length >= MIN_PASSWORD_LEN; }
@@ -948,11 +949,11 @@
     function isInstallStepCompleted() { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true || localStorage.getItem("prsyar_pwa_dismissed") === "1"; }
     function isNotifPermissionGranted() { return ("Notification" in window) && Notification.permission === "granted"; }
     function evaluatePermissionOnboardingFlow() { const pwa = document.getElementById("pwaInstallBanner"), box = document.getElementById("mobilePushConsentBox"); if (isInstallStepCompleted() && isNotifPermissionGranted()) { pwa?.classList.add("hidden"); box?.classList.add("hidden"); return; } if (!isInstallStepCompleted()) { box?.classList.add("hidden"); pwa?.classList.remove("hidden"); return; } pwa?.classList.add("hidden"); box?.classList.remove("hidden"); }
-    async function requestNotifPermission() { document.getElementById("notifPermModal").classList.add("hidden"); try { await Notification.requestPermission(); evaluatePermissionOnboardingFlow(); } catch (e) {} }
+    async function requestNotifPermission() { document.getElementById("notifPermModal").classList.add("hidden"); try { await Notification.requestPermission(); evaluatePermissionOnboardingFlow(); await registerPush(); } catch (e) {} }
     function closeNotifPermModal() { document.getElementById("notifPermModal").classList.add("hidden"); }
     function dismissPwaInstallBanner() { localStorage.setItem("prsyar_pwa_dismissed", "1"); document.getElementById("pwaInstallBanner").classList.add("hidden"); evaluatePermissionOnboardingFlow(); }
     async function triggerPwaInstall() { dismissPwaInstallBanner(); }
-    async function enableMobileScreenNotifications() { try { await Notification.requestPermission(); evaluatePermissionOnboardingFlow(); } catch (e) {} }
+    async function enableMobileScreenNotifications() { try { await Notification.requestPermission(); evaluatePermissionOnboardingFlow(); await registerPush(); } catch (e) {} }
 
     function detectPlatform(url, saved) { if (saved && SOCIAL_STYLES[saved]) return saved; const u = (url || "").toLowerCase(); if (u.includes("facebook")) return "facebook"; if (u.includes("instagram")) return "instagram"; if (u.includes("tiktok")) return "tiktok"; if (u.includes("youtube")) return "youtube"; if (u.includes("snapchat")) return "snapchat"; if (u.includes("t.me")) return "telegram"; if (u.includes("whatsapp")) return "whatsapp"; return "other"; }
     function openForcedLinkModal(lk) { activeForcedLink = lk; waitingForLinkReturn = false; linkCountdownActive = false; document.getElementById("forcedLinkTitle").textContent = lk.title || "کردنەوەی لینک"; document.getElementById("forcedLinkModal").classList.remove("hidden"); }
@@ -993,7 +994,7 @@
     function shouldSuppressNotificationsNow() { return inPreQuizLock; }
     function showInAppNotifBanner(html) { const b = document.getElementById("notifBanner"); document.getElementById("notifText").innerHTML = html; b.classList.remove("hidden"); setTimeout(() => b.classList.add("hidden"), 12000); }
     function dismissNotif() { document.getElementById("notifBanner")?.classList.add("hidden"); }
-    async function checkNotifications() { if (!currentUser || !currentUserKey) return; const notifs = (await DB.get("notifications")) || {}; const list = Object.values(notifs).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); if (list[0] && list[0].id !== lastShownNotifId) { lastShownNotifId = list[0].id; localStorage.setItem("prsyar_last_notif", list[0].id); showInAppNotifBanner(`🔔 <strong>${list[0].title || "ئاگاداری"}:</strong> ${list[0].message}`); } }
+    async function checkNotifications() { if (!currentUser || !currentUserKey) return; const notifs = (await DB.get("notifications")) || {}; const list = Object.values(notifs).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); if (list[0] && list[0].id !== lastShownNotifId) { lastShownNotifId = list[0].id; localStorage.setItem("prsyar_last_notif", list[0].id); showInAppNotifBanner(`🔔 <strong>${esc(list[0].title || "ئاگاداری")}:</strong> ${esc(list[0].message)}`); } }
 
     window.onload = async function () {
       try { const p = new URLSearchParams(window.location.search), ref = (p.get("ref") || "").trim(); if (ref) { document.getElementById("regReferralCode").value = ref; localStorage.setItem("prsyar_pending_ref", ref); } } catch (e) {}
@@ -1137,7 +1138,7 @@
       document.getElementById("displayUserName").textContent = currentUser.name;
       document.getElementById("displayUserId").textContent = currentUser.id;
       document.getElementById("displayHearts").textContent = currentUser.hearts || 0;
-      updateHeaderAvatar(); renderLevels(); switchHomeTab("dashboard"); showScreen("homeScreen"); checkOnboardingForm();
+      updateHeaderAvatar(); renderLevels(); switchHomeTab("dashboard"); showScreen("homeScreen"); checkOnboardingForm(); registerPush();
     }
     function copyUserId() { navigator.clipboard.writeText(currentUser.id); showToast("ئایدی کۆپی کرا: " + currentUser.id, "success"); }
     function copyReferralLink() {
@@ -1205,7 +1206,11 @@
       const c = document.getElementById("paymentMethodsContainer");
       const list = Object.values((await DB.get("paymentMethods")) || {}).filter(m => m.active !== false);
       if (!list.length) { c.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">هیچ جزدانێک نییە.</div>'; return; }
-      c.innerHTML = list.map(pm => `<div class="payment-card" onclick="selectedWalletId='${pm.id}'; selectedWalletName='${pm.name}';"><strong>${pm.name}</strong>${pm.barcodeImage?`<img src="${pm.barcodeImage}" class="payment-qr-img" />`:""}</div>`).join("");
+      c.innerHTML = list.map((pm, i) => `<div class="payment-card" data-i="${i}"><strong>${esc(pm.name)}</strong>${pm.number?`<div dir="ltr">${esc(pm.number)}</div>`:""}${pm.barcodeImage?`<img src="${esc(pm.barcodeImage)}" class="payment-qr-img" />`:""}</div>`).join("");
+      c.querySelectorAll(".payment-card").forEach(el => el.onclick = () => {
+        const pm = list[el.dataset.i]; selectedWalletId = pm.id; selectedWalletName = pm.name;
+        c.querySelectorAll(".payment-card").forEach(x => x.classList.toggle("selected-wallet", x === el));
+      });
     }
     async function renderAdminMobileNumbers() {
       const c = document.getElementById("adminMobileNumbersContainer");
@@ -1218,13 +1223,25 @@
       c.innerHTML = list.map(m => `
         <div style="background:rgba(18,9,36,0.75); border:1px solid rgba(251,191,36,0.35); border-radius:14px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div>
-            <strong style="color:var(--gold); font-size:0.86rem; display:block;">${m.operator || 'باڵانس'}</strong>
-            <span dir="ltr" style="font-family:monospace; font-size:0.95rem; color:#fff;">${m.phone}</span>
-            ${m.note ? `<small style="display:block; color:var(--muted); font-size:0.74rem; margin-top:2px;">${m.note}</small>` : ''}
+            <strong style="color:var(--gold); font-size:0.86rem; display:block;">${esc(m.operator || 'باڵانس')}</strong>
+            <span dir="ltr" style="font-family:monospace; font-size:0.95rem; color:#fff;">${esc(m.phone)}</span>
+            ${m.note ? `<small style="display:block; color:var(--muted); font-size:0.74rem; margin-top:2px;">${esc(m.note)}</small>` : ''}
           </div>
-          <button type="button" class="btn btn-warning btn-sm" onclick="navigator.clipboard?.writeText('${m.phone}'); showToast('ژمارە کۆپی کرا: ${m.phone}', 'success');">📋 کۆپی</button>
+          <button type="button" class="btn btn-warning btn-sm" onclick="navigator.clipboard?.writeText('${String(m.phone).replace(/[^0-9]/g, "")}'); showToast('ژمارە کۆپی کرا', 'success');">📋 کۆپی</button>
         </div>
       `).join("");
+    }
+    function compressReceipt(file, max = 900) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+          c.width = img.width * k; c.height = img.height * k;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.65));
+        };
+        img.onerror = reject; img.src = url;
+      });
     }
     async function submitHeartPurchaseRequest() {
       if (!selectedHeartPkg) return showToast("پاکێجێک هەڵبژێرە.");
@@ -1240,8 +1257,18 @@
         updateBalanceAndReferralUI(); selectedHeartPkg = null; resetBuyFormState();
         return showToast("دڵەکەت بە سەرکەوتوویی کڕدرا!", "success");
       }
+      let receipt = "", senderPhone = "";
+      if (selectedBuyMethod === "wallet") {
+        const file = document.getElementById("heartBuyImage").files[0];
+        if (!file) return showToast("تکایە وێنەی پسووڵە هەڵبژێرە.");
+        try { receipt = await compressReceipt(file); } catch (e) { return showToast("وێنەکە نەخوێندرایەوە."); }
+      } else {
+        senderPhone = document.getElementById("heartBuySenderPhone").value.trim();
+        if (!isValidIraqiPhone(senderPhone)) return showToast("تکایە ژمارەی نێرەر بنووسە.");
+      }
       const reqId = "hreq_" + Date.now();
-      await DB.set(`heartRequests/${reqId}`, { id: reqId, targetUserId: currentUser.id, targetUserName: currentUser.name, targetUserPhone: currentUserKey, senderUserId: currentUser.id, senderUserName: currentUser.name, hearts: selectedHeartPkg.hearts, amount: selectedHeartPkg.price, paymentMethod: selectedBuyMethod === "wallet" ? (selectedWalletName || "جزدان") : "باڵانس / مۆبایل", status: "چاوەڕوانە", timestamp: Date.now() });
+      await DB.set(`heartRequests/${reqId}`, { id: reqId, targetUserId: currentUser.id, targetUserName: currentUser.name, targetUserPhone: currentUserKey, senderUserId: currentUser.id, senderUserName: currentUser.name, hearts: selectedHeartPkg.hearts, amount: selectedHeartPkg.price, paymentMethod: selectedBuyMethod === "wallet" ? (selectedWalletName || "جزدان") : "باڵانس / مۆبایل", status: "چاوەڕوانە", image: receipt, senderPhone, timestamp: Date.now() });
+      document.getElementById("heartBuyImage").value = "";
       selectedHeartPkg = null; resetBuyFormState(); showToast("داواکارییەکەت نێردرا!", "success");
     }
 
@@ -1284,8 +1311,9 @@
         if (!lv) return;
         count++;
         const stInfo = getLevelStatusInfo(lv);
-        const hasQs = Array.isArray(lv.questions) && lv.questions.length > 0;
-        const lockedOut = isSessionLockedOut(k, lv.startTime);
+        const isMatch = k !== "level3";
+        const hasQs = isMatch ? (lv.questionCount > 0 || (lv.questions || []).length > 0) : (lv.questions || []).length > 0;
+        const lockedOut = !isMatch && isSessionLockedOut(k, lv.startTime);
         const cleanReqLink = String(lv.requiredLink || "").trim();
         const needsLink = cleanReqLink.length > 0 && /^https?:\/\//i.test(cleanReqLink) && !hasClickedLevelLink(k, lv);
         const isLevel3Won = (k === "level3") && hasUserWonLevel3InSession(lv, currentUserKey);
@@ -1296,7 +1324,7 @@
           actionHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 قفڵکراوە</button>`;
         } else if (needsLink && stInfo.state !== "locked_45s" && !lockedOut) {
           actionHtml = `<button class="btn btn-warning btn-sm" onclick="openLevelRequiredLink('${k}')">🔗 کردنەوەی لینک</button>`;
-        } else if (stInfo.state === "locked_45s") {
+        } else if (stInfo.state === "locked_45s" && !isMatch) {
           actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 قفڵی کۆتایی</button>`;
         } else if (stInfo.state === "scheduled") {
           actionHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ چاوەڕوان بە</button>`;
@@ -1325,7 +1353,7 @@
           <div class="level-top">
             <div>
               <h4>${stInfo.badge} ${defaultMeta[k].title}</h4>
-              <div class="prize-tag">${lv.prize || "خەڵات"}</div>
+              <div class="prize-tag">${esc(lv.prize || "خەڵات")}</div>
               <p style="font-size:0.82rem; color:var(--muted);">${defaultMeta[k].desc}</p>
             </div>
             ${actionHtml}
@@ -1337,6 +1365,144 @@
       });
 
       if (!count) c.innerHTML = '<div class="empty-state">هیچ یارییەکی چالاک نییە.</div>';
+    }
+
+    // ===== ئاستی ١ و ٢: سێرڤەر دادوەرە =====
+    let match = null;
+
+    async function matchApi(path, body) {
+      const r = await fetch(`${getPushServerBaseUrl()}/api/match/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.success) throw new Error(j.message || "پەیوەندی بە سێرڤەرەوە نەکرا.");
+      return j;
+    }
+
+    async function joinMatch(level) {
+      if (match) return;
+      showToast("چوونە ژوورەوە...", "info");
+      try {
+        const res = await matchApi("join", { level, phone: currentUserKey, pin: String(currentUser.pin) });
+        stopMatch();
+        const db = firebase.database();
+        match = { id: res.matchId, token: res.token || "", alive: !res.spectator && res.alive !== false, offset: 0, shown: "", state: null };
+        match.offsetRef = db.ref(".info/serverTimeOffset");
+        match.offsetRef.on("value", s => { if (match) match.offset = s.val() || 0; });
+        match.ref = db.ref(`matches/${res.matchId}`);
+        match.ref.on("value", s => { if (match && s.val()) { match.state = s.val(); renderMatch(); } });
+        match.timer = setInterval(tickMatch, 250);
+      } catch (e) { showToast(e.message); }
+    }
+
+    function stopMatch() {
+      if (!match) return;
+      match.ref?.off(); match.offsetRef?.off(); clearInterval(match.timer); match = null;
+      const hb = document.getElementById("btnConfirmUseHearts"); if (hb) hb.disabled = false;
+      document.getElementById("heartPromptModal")?.classList.add("hidden");
+    }
+
+    function tickMatch() {
+      const st = match?.state;
+      if (!st) return;
+      const now = Date.now() + match.offset;
+      if (st.phase === "lobby") {
+        const left = Math.max(0, Math.ceil((st.startTs - now) / 1000));
+        document.getElementById("preQuizSeconds").textContent = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "...";
+      } else if (st.phase === "question") {
+        const leftMs = Math.max(0, st.endsAt - now), sec = Math.ceil(leftMs / 1000);
+        document.getElementById("timerSeconds").textContent = `⏱️ ${sec} چرکە`;
+        document.getElementById("timerBar").style.width = Math.min(100, leftMs / st.duration * 100) + "%";
+        if (leftMs <= 2000) {
+          document.querySelectorAll("#optionsList .option-btn").forEach(b => b.disabled = true);
+          document.getElementById("lockBadge").textContent = "قفڵکرا";
+        }
+      }
+    }
+
+    async function renderMatch() {
+      const st = match.state, key = `${st.phase}_${st.number || 0}`;
+      if (st.phase === "lobby") {
+        document.getElementById("preQuizTitle").textContent = `ئامادەکاری: ${st.title}`;
+        document.getElementById("preQuizSubtitle").textContent = `بەشداربووان: ${st.joined} | براوە: ${st.winnersWanted}`;
+        if (match.shown !== key) { match.shown = key; showScreen("preQuizScreen"); tickMatch(); }
+        return;
+      }
+      if (match.shown === key) return;
+      match.shown = key;
+      document.getElementById("heartPromptModal").classList.add("hidden");
+      if (st.phase === "finished") return showMatchResult(st);
+
+      showScreen("quizScreen");
+      document.getElementById("quizLevelTitle").textContent = st.title;
+      document.getElementById("quizProgress").textContent = `پرسیاری ${st.number} | ماوە: ${st.alive}`;
+      document.getElementById("spectatorBanner").classList.toggle("hidden", match.alive);
+      document.getElementById("questionText").textContent = st.q;
+      const list = document.getElementById("optionsList"), reveal = st.phase === "reveal";
+      if (!reveal) match.choice = null;
+      list.innerHTML = (st.options || []).map((o, i) =>
+        `<button type="button" class="option-btn ${match.choice === i ? "selected" : ""} ${reveal && st.correct === i ? "correct" : ""} ${reveal && match.choice === i && st.correct !== i ? "wrong" : ""}" ${reveal || !match.alive ? "disabled" : ""} onclick="selectOption(${i}, this)"><span>${esc(o)}</span>${reveal ? `<span class="opt-count-badge">${Number(st.counts?.[i]) || 0}</span>` : ""}</button>`).join("");
+      const badge = document.getElementById("lockBadge");
+      badge.className = "lock-pill " + (reveal || !match.alive ? "lock-closed" : "lock-open");
+      badge.textContent = !match.alive ? "دۆخی بینەر" : reveal ? "ئەنجام" : "وەڵام هەڵبژێرە";
+      document.getElementById("timerBar").style.width = reveal ? "0%" : "100%";
+      if (!reveal) return tickMatch();
+      if (!match.alive || !match.token) return;
+      try {
+        const info = await matchApi("status", { matchId: match.id, token: match.token });
+        if (!match || match.shown !== key) return;
+        match.alive = info.alive;
+        if (!info.needsHeart) return;
+        document.getElementById("heartPromptTitle").textContent = match.choice === null ? "کاتەکە تەواو بوو!" : "وەڵامەکەت هەڵە بوو!";
+        document.getElementById("heartPromptText").textContent = `دەتەوێ ${info.cost} دڵ بەکاربێنی بۆ بەردەوامبوون؟ (دڵەکانت: ${info.hearts})`;
+        const btn = document.getElementById("btnConfirmUseHearts");
+        btn.disabled = info.hearts < info.cost;
+        btn.textContent = btn.disabled ? `دڵی پێویستت نییە (${info.cost} پێویستە)` : `❤️ بەڵێ، ${info.cost} دڵ بەکاربێنە`;
+        document.getElementById("heartPromptModal").classList.remove("hidden");
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function answerMatch(i, el) {
+      if (!match.alive || match.state?.phase !== "question") return;
+      try {
+        await matchApi("answer", { matchId: match.id, token: match.token, number: match.state.number, choice: i });
+        match.choice = i;
+        document.querySelectorAll("#optionsList .option-btn").forEach(b => b.classList.remove("selected"));
+        el?.classList.add("selected");
+        document.getElementById("lockBadge").textContent = "وەڵام دیاریکرا";
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function reviveMatch() {
+      try {
+        const r = await matchApi("revive", { matchId: match.id, token: match.token });
+        currentUser.hearts = r.hearts;
+        document.getElementById("displayHearts").textContent = r.hearts;
+        showToast("بەردەوام دەبیت!", "success");
+      } catch (e) { showToast(e.message); }
+      document.getElementById("heartPromptModal").classList.add("hidden");
+    }
+
+    function showMatchResult(st) {
+      const winners = st.winners || [], iWon = winners.some(w => w.id === currentUser.id);
+      stopMatch();
+      document.getElementById("mistakeDetails")?.classList.add("hidden");
+      document.getElementById("heartRescueBox")?.classList.add("hidden");
+      document.getElementById("resultIcon").textContent = iWon ? "🏆" : "👏";
+      document.getElementById("resultTitle").textContent = iWon ? "پیرۆزە! تۆ براوەیت" : "پێشبڕکێکە تەواو بوو";
+      document.getElementById("resultSubtitle").textContent = winners.length ? `براوە: ${winners.map(w => `${w.name} (${w.id})`).join("، ")}` : "براوە دیاری نەکرا.";
+      showScreen("resultScreen");
+    }
+
+    // ===== نۆتفیکەیشنی پشت بەرنامە =====
+    async function registerPush() {
+      try {
+        if (!currentUserKey || !APP_CONFIG.FCM_VAPID_KEY || !("serviceWorker" in navigator) || !isNotifPermissionGranted()) return;
+        await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+        const reg = await navigator.serviceWorker.ready;
+        const token = await firebase.messaging().getToken({ vapidKey: APP_CONFIG.FCM_VAPID_KEY, serviceWorkerRegistration: reg });
+        if (!token) return;
+        await DB.update(`users/${currentUserKey}`, { fcmToken: token, notifPermission: "granted" });
+        await DB.set(`fcmTokens/${currentUserKey}`, { token, phone: currentUserKey, userId: currentUser.id, updatedAt: Date.now() });
+      } catch (e) { console.warn("push:", e); }
     }
 
     function openLevelRequiredLink(k) {
@@ -1377,6 +1543,7 @@
         openLevelRequiredLink(k);
         return showToast("تکایە سەرەتا لینکی مەرجەکە بکەرەوە.");
       }
+      if (k !== "level3") return joinMatch(k);
       if (stInfo.state === "locked_45s") return showToast("لە ٤٥ چرکەی کۆتاییداین، ناتوانیت بێیتە ژوورەوە!");
       if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لەم ئاستەدا نییە.");
       if (isSessionLockedOut(k, lv.startTime)) return showToast("تۆ لەم خولەدا دەرچوویت یان پێشتر بەشداریت کردووە.");
@@ -1464,6 +1631,7 @@
     });
 
     function abortQuiz() {
+      stopMatch();
       if (inPreQuizLock && activeLevelKey && activeLevel && activeLevel.startTime) {
         markSessionLockedOut(activeLevelKey, activeLevel.startTime);
       }
@@ -1513,7 +1681,7 @@
       document.getElementById("questionText").textContent = q.q;
       document.getElementById("optionsList").innerHTML = (q.options || []).map((o, i) =>
         `<button type="button" class="option-btn" ${isSpectatorMode ? "disabled" : ""} onclick="selectOption(${i}, this)">
-          <span>${o}</span>
+          <span>${esc(o)}</span>
           <span class="opt-count-badge hidden" id="optCount_${i}">0</span>
         </button>`
       ).join("");
@@ -1562,6 +1730,7 @@
     }
 
     async function selectOption(i, el) {
+      if (match) return answerMatch(i, el);
       if (isSpectatorMode || isEvaluatingQuestion || timeLeft <= 2) return;
       selectedOptionIndex = i;
       document.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
@@ -1644,6 +1813,7 @@
     }
 
     async function confirmUseHeartsToContinue() {
+      if (match) return reviveMatch();
       const userHearts = currentUser ? (currentUser.hearts || 0) : 0;
       if (userHearts < pendingRequiredHearts) return showToast("دڵی پێویستت نییە!");
       const newHearts = Math.max(0, userHearts - pendingRequiredHearts);
@@ -1659,6 +1829,7 @@
     }
 
     function stayAsSpectator() {
+      if (match) { document.getElementById("heartPromptModal").classList.add("hidden"); return; }
       isSpectatorMode = true;
       document.getElementById("heartPromptModal").classList.add("hidden");
       showToast("وەک بینەر لە یارییەکە دەمێنیتەوە.", "info");
