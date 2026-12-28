@@ -1155,9 +1155,17 @@
         const id = "notif_" + Date.now();
         const isImmediate = !scheduledTs || scheduledTs <= Date.now();
         await DB.set(`notifications/${id}`, { id, title, targetLevel, message, scheduledTime: scheduledTime || "", scheduledTs: scheduledTs || null, deliverNow: isImmediate, sendPush: shouldSendPush, showCloseAfterMs: 10000, autoDismissMs: 15000, timestamp: Date.now() });
+        let pushResult = shouldSendPush && isImmediate ? "هیچ مۆبایلێک تۆمار نەکراوە، Push نەنێردرا." : "";
         if (shouldSendPush && isImmediate && fcmEndpoint && cachedFcmTokens.length > 0) {
-          try { await fetch(fcmEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await firebase.auth().currentUser.getIdToken() }, body: JSON.stringify({ title, body: message, message, targetLevel, tokens: cachedFcmTokens }) }); } catch (e) {}
+          try {
+            const r = await fetch(fcmEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await firebase.auth().currentUser.getIdToken() }, body: JSON.stringify({ title, body: message, message, targetLevel, tokens: cachedFcmTokens }) });
+            const j = await r.json().catch(() => ({}));
+            pushResult = r.ok && j.success
+              ? `Push: گەیشت ${j.sentCount ?? 0} | سەرنەکەوت ${j.failedCount ?? 0} ${(j.errors || []).join(" ")}`
+              : `Push هەڵە (${r.status}): ${j.message || ""}`;
+          } catch (e) { pushResult = "Push: پەیوەندی بە سێرڤەرەوە نەکرا: " + e.message; }
         }
+        if (pushResult) alert(pushResult);
         await DB.addLog("notif", `نۆتفیکەیشن نێردرا (${targetLevel}): ${message}`, "ADMIN", "بەڕێوەبەر");
         document.getElementById("notifTitle").value = ""; document.getElementById("notifMessage").value = ""; document.getElementById("notifScheduleTime").value = "";
         showToast("نۆتفیکەیشن نێردرا!", "success");
