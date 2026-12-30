@@ -216,61 +216,6 @@
             <button class="btn btn-primary" id="btnSendNotif" onclick="sendNotification()">ناردنی نۆتفیکەیشن</button>
           </div>
 
-          <div class="card">
-            <h3>🔗 زیادکردنی لینکی ڕێکلام / سۆشیال میدیا</h3>
-            <div class="form-group">
-              <label>پلاتفۆرم</label>
-              <select id="promoPlatform" onchange="autoFillPromoDefaults()">
-                <option value="facebook">فەیسبووک (Facebook)</option>
-                <option value="instagram">ئینستاگرام (Instagram)</option>
-                <option value="tiktok">تیکتۆک (TikTok)</option>
-                <option value="youtube">یوتیوب (YouTube)</option>
-                <option value="snapchat">سناپچات (Snapchat)</option>
-                <option value="telegram">تێلیگرام (Telegram)</option>
-                <option value="whatsapp">گروپی واتسئاپ (WhatsApp)</option>
-                <option value="x">ئێکس (X)</option>
-                <option value="other">لینکی تر</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>جۆری داواکاری لە بەکارهێنەر</label>
-              <select id="promoActionType">
-                <option value="follow">فۆڵۆ کردن</option>
-                <option value="like">لایک کردن</option>
-                <option value="subscribe">سەبسکرایب کردن</option>
-                <option value="add">ئاد کردن</option>
-                <option value="join">جۆین کردن</option>
-                <option value="join_whatsapp">جۆینی گروپی واتسئاپ</option>
-                <option value="visit">کردنەوەی لینک</option>
-              </select>
-            </div>
-            <div class="form-group"><label>ناونیشانی لینک</label><input type="text" id="promoTitle" /></div>
-            <div class="form-group"><label>لینک (URL)</label><input type="url" id="promoUrl" placeholder="https://..." /></div>
-            <div class="grid-2">
-              <div class="form-group"><label>کاتی دەستپێک</label><input type="datetime-local" id="promoStart" /></div>
-              <div class="form-group"><label>کاتی کۆتایی</label><input type="datetime-local" id="promoEnd" /></div>
-            </div>
-            <div class="form-group"><label>زۆرترین ژمارەی بینین (بەتاڵ = بێ سنوور)</label><input type="number" id="promoMaxViews" min="1" /></div>
-            <div class="filter-box">
-              <strong style="font-size:0.82rem; color:var(--accent);">🎯 فلتەری بەکارهێنەران:</strong>
-              <div class="cities-checks" id="promoCitiesWrap"></div>
-              <div class="grid-2" style="margin-top:8px;">
-                <div><label>ڕەگەز</label><select id="promoGender"><option value="all">هەموویان</option><option value="male">نێر</option><option value="female">مێ</option></select></div>
-                <div><label>ئاستی خوێندن</label><select id="promoEducation"><option value="هەموویان">هەموویان</option><option value="سەرەتایی">سەرەتایی</option><option value="ناوەندی">ناوەندی</option><option value="ئامادەیی">ئامادەیی</option><option value="دیپلۆم">دیپلۆم</option><option value="بەکالۆریۆس">بەکالۆریۆس</option><option value="ماستەر">ماستەر</option><option value="دکتۆرا">دکتۆرا</option></select></div>
-              </div>
-              <div class="grid-2" style="margin-top:8px;">
-                <div><label>کەمترین تەمەن</label><input type="number" id="promoMinAge" /></div>
-                <div><label>زۆرترین تەمەن</label><input type="number" id="promoMaxAge" /></div>
-              </div>
-            </div>
-            <button class="btn btn-success" onclick="addPromoLink()">زیادکردنی لینک</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>🔗 لینکە زیادکراوەکان</h3>
-          <div class="table-wrap"><table><thead><tr><th>پلاتفۆرم / داواکاری</th><th>ناونیشان</th><th>بینین</th><th>ماوە</th><th>کردار</th></tr></thead><tbody id="promoLinksTable"></tbody></table></div>
-          <div class="load-more-wrap" id="promoLinksMoreWrap"></div>
         </div>
 
         <div class="card">
@@ -515,6 +460,7 @@
             <div class="form-group"><label>هەڵبژاردنی ئاست</label><select id="editLevelSelect" onchange="loadLevelEditor()"></select></div>
             <div class="form-group"><label>دۆخی ئاست</label><select id="editLevelStatus"><option value="closed">داخراو / قفڵ (Closed)</option><option value="scheduled">بەپێی کاتی دیاریکراو (Scheduled)</option><option value="open">کراوە (Open)</option></select></div>
           </div>
+          <div class="form-group hidden" id="heartsLimitGroup"><label>❤️ ژمارەی دڵی هەر خولێک (کە تەواو بوو، ئاستەکە دادەخرێت)</label><input type="number" id="editLevelHeartsLimit" min="1" max="1000" value="10" /></div>
           <div class="grid-3">
             <div class="form-group"><label>ناونیشانی ئاست</label><input type="text" id="editLevelTitle" /></div>
             <div class="form-group"><label>خەڵات</label><input type="text" id="editLevelPrize" /></div>
@@ -731,7 +677,6 @@
       container.appendChild(toast);
       setTimeout(() => { toast.style.opacity = "0"; toast.style.transition = "opacity 0.3s"; setTimeout(() => toast.remove(), 300); }, 3500);
     }
-    function autoFillPromoDefaults() { const p = document.getElementById("promoPlatform").value; if (PLATFORM_ACTION_MAP[p]) document.getElementById("promoActionType").value = PLATFORM_ACTION_MAP[p]; }
     function autoFillLevelLinkAction() { const p = document.getElementById("editLevelLinkPlatform").value; if (p && PLATFORM_ACTION_MAP[p]) document.getElementById("editLevelLinkAction").value = PLATFORM_ACTION_MAP[p]; }
     function buildCityCheckboxes(containerId) { document.getElementById(containerId).innerHTML = CITIES.map(c => `<label><input type="checkbox" value="${escapeHtml(c)}" ${c === "هەموویان" ? "checked" : ""} /> ${escapeHtml(c)}</label>`).join(""); }
     function getCheckedCities(containerId) { return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value); }
@@ -777,7 +722,6 @@
 
     async function initAdmin() {
       if (typeof DB === "undefined") return showToast("پەیوەندی بە config.js / script.js نەبەسترا.");
-      buildCityCheckboxes("promoCitiesWrap");
       buildCityCheckboxes("surveyCitiesWrap");
       const fcmInput = document.getElementById("fcmServerUrl");
       if (fcmInput) fcmInput.value = getFcmServerEndpoint();
@@ -1009,7 +953,6 @@
         updateLevel3SessionBox();
         renderGamesLeaderboard(users, gameScoresObj || {});
         refreshPuzzleImages();
-        renderPromoLinks(promos);
         renderLogs(logs);
         renderHeartRequests(heartReqs);
         renderHeartTransfers(heartTransfers);
@@ -1173,29 +1116,6 @@
       } finally { btn.disabled = false; btn.textContent = "ناردنی نۆتفیکەیشن"; }
     }
 
-    async function addPromoLink() {
-      const title = document.getElementById("promoTitle").value.trim();
-      const url = document.getElementById("promoUrl").value.trim();
-      if (!title || !url) return showToast("ناونیشان و لینک پێویستن.");
-      const id = "link_" + Date.now();
-      await DB.set(`promoLinks/${id}`, {
-        id, platform: document.getElementById("promoPlatform").value, actionType: document.getElementById("promoActionType").value,
-        title, url, startTime: document.getElementById("promoStart").value, endTime: document.getElementById("promoEnd").value,
-        maxViews: document.getElementById("promoMaxViews").value ? parseInt(document.getElementById("promoMaxViews").value, 10) : null,
-        viewsCount: 0, clickedBy: {}, targetCities: getCheckedCities("promoCitiesWrap"), targetGender: document.getElementById("promoGender").value,
-        targetEducation: document.getElementById("promoEducation").value, minAge: document.getElementById("promoMinAge").value || null,
-        maxAge: document.getElementById("promoMaxAge").value || null, timestamp: Date.now()
-      });
-      document.getElementById("promoTitle").value = ""; document.getElementById("promoUrl").value = ""; document.getElementById("promoMaxViews").value = "";
-      showToast("لینک زیادکرا!", "success"); refreshAllAdminData();
-    }
-    function renderPromoLinks(promos) {
-      const tb = document.getElementById("promoLinksTable");
-      if (promos.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="empty">هیچ لینکێک زیاد نەکراوە</td></tr>'; document.getElementById("promoLinksMoreWrap").innerHTML = ""; return; }
-      tb.innerHTML = promos.slice(0, visibleCounts.promo).map(lk => `<tr><td><strong>${escapeHtml(lk.platform || "لینک")}</strong><br><small style="color:var(--accent);">${escapeHtml(ACTION_NAMES_KU[lk.actionType] || "سەردان")}</small></td><td>${escapeHtml(lk.title)}<br><small style="color:var(--muted);">${escapeHtml(lk.url)}</small></td><td>${Number(lk.viewsCount) || 0}${lk.maxViews ? " / " + Number(lk.maxViews) : ""}</td><td>${lk.maxViews ? Math.max(0, lk.maxViews - (lk.viewsCount || 0)) : "بێ سنوور"}</td><td><button class="btn btn-danger btn-sm" onclick="deletePromoLink('${jsArg(lk.id)}')">سڕینەوە</button></td></tr>`).join("");
-      renderLoadMoreButton("promoLinksMoreWrap", "promo", promos.length);
-    }
-    async function deletePromoLink(id) { await DB.remove(`promoLinks/${id}`); showToast("لینک سڕایەوە.", "info"); refreshAllAdminData(); }
     function renderLogs(logs) {
       const tb = document.getElementById("logsTable");
       if (logs.length === 0) { tb.innerHTML = '<tr><td colspan="4" class="empty">هیچ چالاکییەک تۆمار نەکراوە</td></tr>'; document.getElementById("logsMoreWrap").innerHTML = ""; return; }
@@ -1230,9 +1150,19 @@
       }).join("");
     }
 
+    // کردنەوەی ئاستی ٣ دوای تەواوبوونی دڵەکان خولێکی نوێ دەست پێدەکات
+    function renewFullSession(existing, next) {
+      const sid = existing.sessionId || existing.startTime || "default_session";
+      const count = Object.keys((existing.sessionRewards && existing.sessionRewards[sid]) || {}).length;
+      const limit = parseInt(existing.heartsLimit, 10) || LEVEL3_MAX_HEARTS;
+      if (next.status === "closed" || count < limit || next.sessionId !== existing.sessionId) return;
+      next.sessionId = "l3_session_" + Date.now();
+      next.sessionRewards = { ...(existing.sessionRewards || {}), [next.sessionId]: {} };
+    }
     async function quickSetLevelStatus(key, newStatus) {
       const existing = levelsData[key] || DEFAULT_LEVELS[key];
       const updated = { ...existing, status: newStatus, updatedAt: Date.now() };
+      if (key === "level3") renewFullSession(existing, updated);
       levelsData[key] = updated;
       await saveLevel(key, updated);
       renderLevelsQuickControl();
@@ -1261,7 +1191,7 @@
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
       const sid = lv.sessionId || lv.startTime || "default_session";
       const count = Object.keys((lv.sessionRewards && lv.sessionRewards[sid]) || {}).length;
-      document.getElementById("level3SessionSummary").textContent = `دابەشکراو لەم خولەدا: ${count} / ${LEVEL3_MAX_HEARTS} دڵ | پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS} | دڵی سوور: تا پرسیاری ${LEVEL3_REQUIRED_STREAK_FOR_HEART}`;
+      document.getElementById("level3SessionSummary").textContent = `دابەشکراو لەم خولەدا: ${count} / ${parseInt(lv.heartsLimit, 10) || LEVEL3_MAX_HEARTS} دڵ | پرسیارەکان: ${(lv.questions || []).length} / ${LEVEL3_MAX_QUESTIONS} | دڵی سوور: تا پرسیاری ${LEVEL3_REQUIRED_STREAK_FOR_HEART}`;
     }
     async function startNewLevel3Session() {
       const lv = levelsData.level3 || DEFAULT_LEVELS.level3;
@@ -1269,7 +1199,7 @@
       const updatedRewards = { ...(lv.sessionRewards || {}), [newSessionId]: {} };
       await DB.update("levels/level3", { sessionId: newSessionId, sessionRewards: updatedRewards, updatedAt: Date.now() });
       levelsData.level3 = { ...lv, sessionId: newSessionId, sessionRewards: updatedRewards, updatedAt: Date.now() };
-      updateLevel3SessionBox(); showToast("خولی نوێی ١٠ دڵ چالاک کرا!", "success");
+      updateLevel3SessionBox(); showToast("خولی نوێی دڵەکان چالاک کرا!", "success");
     }
     function loadLevelEditor() {
       const key = document.getElementById("editLevelSelect").value;
@@ -1278,6 +1208,8 @@
       document.getElementById("editLevelPrize").value = lv.prize || "";
       document.getElementById("editLevelWinnersCount").value = parseInt(lv.winnersCount || 1, 10) || 1;
       document.getElementById("editLevelDesc").value = lv.desc || "";
+      document.getElementById("editLevelHeartsLimit").value = parseInt(lv.heartsLimit, 10) || LEVEL3_MAX_HEARTS;
+      document.getElementById("heartsLimitGroup").classList.toggle("hidden", key !== "level3");
       const winInput = document.getElementById("editLevelWinnersCount");
       winInput.disabled = key !== "level2";
       winInput.max = key === "level2" ? 3 : 1;
@@ -1302,6 +1234,7 @@
         title: document.getElementById("editLevelTitle").value.trim(),
         prize: document.getElementById("editLevelPrize").value.trim(),
         winnersCount: winnersCount,
+        heartsLimit: key === "level3" ? Math.max(1, parseInt(document.getElementById("editLevelHeartsLimit").value, 10) || LEVEL3_MAX_HEARTS) : null,
         desc: document.getElementById("editLevelDesc").value.trim(),
         status: document.getElementById("editLevelStatus").value,
         startTime: newStartTime,
@@ -1316,6 +1249,7 @@
         payload.sessionId = "l3_session_" + Date.now();
         payload.sessionRewards = { ...(existing.sessionRewards || {}), [payload.sessionId]: {} };
       }
+      if (key === "level3") renewFullSession(existing, payload);
       levelsData[key] = payload;
       await saveLevel(key, payload);
       renderLevelsQuickControl();

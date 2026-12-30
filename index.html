@@ -910,6 +910,7 @@
     }
 
     function getLevel3SessionId(lv) { return !lv ? "default_session" : (lv.sessionId || lv.startTime || lv.updatedAt || "default_session"); }
+    function getLevel3Limit(lv) { return Math.max(1, parseInt(lv && lv.heartsLimit, 10) || LEVEL3_MAX_HEARTS_PER_SESSION); }
     function getLevel3RewardsCount(lv) { return Object.keys((lv.sessionRewards && lv.sessionRewards[getLevel3SessionId(lv)]) || {}).length; }
     function hasUserWonLevel3InSession(lv, userKey) { return Boolean(((lv.sessionRewards && lv.sessionRewards[getLevel3SessionId(lv)]) || {})[userKey]); }
     function shuffleArray(arr) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
@@ -1317,7 +1318,7 @@
         const cleanReqLink = String(lv.requiredLink || "").trim();
         const needsLink = cleanReqLink.length > 0 && /^https?:\/\//i.test(cleanReqLink) && !hasClickedLevelLink(k, lv);
         const isLevel3Won = (k === "level3") && hasUserWonLevel3InSession(lv, currentUserKey);
-        const isLevel3Full = (k === "level3") && getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION;
+        const isLevel3Full = (k === "level3") && getLevel3RewardsCount(lv) >= getLevel3Limit(lv);
 
         let actionHtml = "";
         if (stInfo.state === "closed") {
@@ -1335,7 +1336,7 @@
         } else if (k === "level3" && isLevel3Won) {
           actionHtml = `<button class="btn btn-success btn-sm" disabled>✅ دڵت بردەوە</button>`;
         } else if (k === "level3" && isLevel3Full) {
-          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 ١٠ دڵ تەواو بوو</button>`;
+          actionHtml = `<button class="btn btn-danger btn-sm" disabled>🔒 دڵەکان تەواو بوون</button>`;
         } else {
           actionHtml = `<button class="btn btn-success btn-sm" onclick="${k === 'level3' ? 'startLevel3Quiz()' : `enterLevelPreQuiz('${k}')`}">${stInfo.state === 'pre_open' ? '⏱️ چوونە ژوورەوە' : '🎮 بەشداری'}</button>`;
         }
@@ -1371,7 +1372,7 @@
     let match = null;
 
     async function matchApi(path, body) {
-      const r = await fetch(`${getPushServerBaseUrl()}/api/match/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch(`${getPushServerBaseUrl()}/api/${path.includes("/") ? path : "match/" + path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.success) throw new Error(j.message || "پەیوەندی بە سێرڤەرەوە نەکرا.");
       return j;
@@ -1527,7 +1528,7 @@
       }
       if (!lv.questions || !lv.questions.length) return showToast("هیچ پرسیارێک لە ئاستی سێیەمدا نییە.");
       if (hasUserWonLevel3InSession(lv, currentUserKey)) return showToast("تۆ پێشتر لەم خولەدا دڵی سوورت بردووەتەوە!", "info");
-      if (getLevel3RewardsCount(lv) >= LEVEL3_MAX_HEARTS_PER_SESSION) return showToast("خەڵاتی ١٠ دڵی ئەم خولە تەواو بووە.");
+      if (getLevel3RewardsCount(lv) >= getLevel3Limit(lv)) return showToast("دڵەکانی ئەم خولە تەواو بوون.");
       activeLevelKey = "level3"; activeLevel = lv; isSpectatorMode = false;
       quizQuestionsQueue = shuffleArray([...(lv.questions || [])]);
       currentQuestionIndex = 0; correctAnswersCount = 0; heartsUsedInQuiz = 0;
@@ -1848,35 +1849,22 @@
     }
 
     async function awardLevel3Heart() {
-      const lv = await DB.get("levels/level3") || activeLevel;
-      const sid = getLevel3SessionId(lv);
-      const currentRewards = (lv.sessionRewards && lv.sessionRewards[sid]) || {};
-      const count = Object.keys(currentRewards).length;
-
       document.getElementById("mistakeDetails")?.classList.add("hidden");
       document.getElementById("heartRescueBox")?.classList.add("hidden");
-
-      if (count >= LEVEL3_MAX_HEARTS_PER_SESSION) {
-        document.getElementById("resultIcon").textContent = "😢";
-        document.getElementById("resultTitle").textContent = "خەڵاتی ئەم خولە تەواو بوو!";
-        document.getElementById("resultSubtitle").textContent = "بە داخەوە ١٠ دڵەکەی ئەم خولە پێشتر دابەشکران.";
-        showScreen("resultScreen");
-        return;
-      }
-
-      if (!currentRewards[currentUserKey]) {
-        currentRewards[currentUserKey] = { name: currentUser.name, id: currentUser.id, ts: Date.now() };
-        const maxH = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
-        const newHearts = Math.min(maxH, (currentUser.hearts || 0) + 1);
-        await DB.update(`levels/level3/sessionRewards/${sid}`, { [currentUserKey]: currentRewards[currentUserKey] });
-        await DB.update(`users/${currentUserKey}`, { hearts: newHearts });
-        currentUser.hearts = newHearts;
-        document.getElementById("displayHearts").textContent = newHearts;
-      }
-
-      document.getElementById("resultIcon").textContent = "🎉❤️";
-      document.getElementById("resultTitle").textContent = "پیرۆزە! ١ دڵی سوورت بردەوە";
-      document.getElementById("resultSubtitle").textContent = `توانیت ${LEVEL3_TARGET_CORRECT} وەڵامی دروست بدەیتەوە و خەڵاتەکە بەدەست بهێنیت.`;
+      let icon = "😢", title = "دڵەکانی ئەم خولە تەواو بوون!", sub = "سبەی سەردان بکەرەوە.";
+      try {
+        const r = await matchApi("level3/claim", { phone: currentUserKey, pin: String(currentUser.pin) });
+        if (r.outcome !== "full") {
+          currentUser.hearts = r.hearts;
+          document.getElementById("displayHearts").textContent = r.hearts;
+          icon = "🎉❤️";
+          title = r.outcome === "won" ? "پیرۆزە! ١ دڵی سوورت بردەوە" : "پێشتر دڵی ئەم خولەت وەرگرتووە";
+          sub = `توانیت ${LEVEL3_TARGET_CORRECT} وەڵامی دروست بدەیتەوە.`;
+        }
+      } catch (e) { sub = e.message; }
+      document.getElementById("resultIcon").textContent = icon;
+      document.getElementById("resultTitle").textContent = title;
+      document.getElementById("resultSubtitle").textContent = sub;
       showScreen("resultScreen");
     }
 
