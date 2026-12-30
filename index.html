@@ -734,6 +734,15 @@
     function wakeUpOtpServer() { fetch(`${getPushServerBaseUrl()}/`, { method: "GET" }).catch(() => {}); }
     async function requestServerOtp(phone, purpose = "register") { return await window.XalatClient.sendOtp(phone, purpose); }
     async function verifyServerOtp(phone, code, purpose = "register") { return await window.XalatClient.verifyOtp(phone, code, purpose); }
+    async function accountApi(path, body = {}) {
+      const r = await fetch(`${getPushServerBaseUrl()}/api/account/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.success) throw new Error(j.message || "پەیوەندی بە سێرڤەرەوە نەکرا.");
+      return j;
+    }
+    function setSessionPin(p) { try { localStorage.setItem("prsyar_session_pin", p); } catch (e) {} }
+    function sessionPinValue() { try { return localStorage.getItem("prsyar_session_pin") || ""; } catch (e) { return ""; } }
+    function authBody(extra = {}) { return { phone: currentUserKey, pin: sessionPinValue(), ...extra }; }
     function initFirebaseAuthClient() { if (!window.firebase || !APP_CONFIG.FIREBASE_CONFIG || !APP_CONFIG.FIREBASE_CONFIG.apiKey || APP_CONFIG.FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") return null; if (!firebase.apps.length) firebase.initializeApp(APP_CONFIG.FIREBASE_CONFIG); return firebase.auth(); }
     function initFirebaseMessagingClient() { if (!window.firebase || typeof firebase.messaging !== "function" || !firebase.apps.length) return null; try { const m = firebase.messaging(); m.onMessage((p) => { if (!currentUser || !currentUserKey || shouldSuppressNotificationsNow()) return; const body = (p && p.notification && p.notification.body) || (p && p.data && p.data.message) || ""; if (body) showInAppNotifBanner(`🔔 <strong>خەڵات:</strong> ${esc(body)}`); }); return m; } catch (e) { return null; } }
     function populateBirthYearSelects() { const years = []; for (let y = MAX_BIRTH_YEAR; y >= MIN_BIRTH_YEAR; y--) years.push(y); const reg = document.getElementById("regBirthYear"), prof = document.getElementById("profBirthYear"); if (reg) reg.innerHTML = '<option value="">هەڵبژێرە...</option>' + years.map(y => `<option value="${y}">${y}</option>`).join(""); if (prof) prof.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join(""); }
@@ -811,21 +820,11 @@
       const currentWeekId = window.XalatClient.getWeekId();
       const todayKey = window.XalatClient.getTodayKey();
       const todayIdx = window.XalatClient.getKurdishDayIndex();
-      const streak = (currentUser.dailyStreak && currentUser.dailyStreak.weekId === currentWeekId)
-        ? currentUser.dailyStreak
-        : { weekId: currentWeekId, claimedDays: {} };
-      const claimedMap = Object.assign({}, streak.claimedDays || {});
-      if (claimedMap[todayIdx] || currentUser.lastDailyClaimDate === todayKey) {
-        return showToast("ئەمڕۆ پێشتر دیارییەکەت وەرگرتووە!", "info");
-      }
-      const rewardAmt = appSettings.dailyRewards[todayIdx] || 0;
-      claimedMap[todayIdx] = true;
-      const newBalance = (parseInt(currentUser.balance || 0, 10)) + rewardAmt;
-      const newStreak = { weekId: currentWeekId, claimedDays: claimedMap };
-      await DB.update(`users/${currentUserKey}`, { balance: newBalance, dailyStreak: newStreak, lastDailyClaimDate: todayKey });
-      currentUser.balance = newBalance;
-      currentUser.dailyStreak = newStreak;
-      currentUser.lastDailyClaimDate = todayKey;
+      try {
+        const j = await accountApi("daily", authBody({ dayIdx: todayIdx, weekId: currentWeekId }));
+        currentUser.balance = j.balance; currentUser.dailyStreak = j.dailyStreak; currentUser.lastDailyClaimDate = j.lastDailyClaimDate;
+        showToast(`+${j.granted} دینار!`, "success");
+      } catch (e) { return showToast(e.message || "هەڵە."); }
       renderDailyStreakUI();
       updateBalanceAndReferralUI();
       showToast(`پیرۆزە! ${rewardAmt} دینار خرایە سەر باڵانسە ناوخۆییەکەت.`, "success");
@@ -851,24 +850,12 @@
       const btn = document.getElementById("btnSendHeartToFriend");
       btn.disabled = true; btn.textContent = "⏳ ناردن...";
       try {
-        const allUsers = (await DB.get("users")) || {};
-        let targetKey = null, targetUser = null;
-        for (const [k, u] of Object.entries(allUsers)) {
-          if (u && u.id && u.id.toLowerCase() === targetId.toLowerCase()) { targetKey = k; targetUser = u; break; }
-        }
-        if (!targetUser) return showToast("بەکارهێنەر بەم ئایدییە نەدۆزرایەوە!");
-        const maxH = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
-        if ((targetUser.hearts || 0) + count > maxH) return showToast(`هاوڕێکەت ناتوانێت لە ${maxH} دڵ زیاتری هەبێت!`);
-
-        await DB.update(`users/${currentUserKey}`, { hearts: (currentUser.hearts || 0) - count });
-        await DB.update(`users/${targetKey}`, { hearts: (targetUser.hearts || 0) + count });
-        const trId = "tr_" + Date.now();
-        await DB.set(`heartTransfers/${trId}`, { id: trId, fromUserId: currentUser.id, fromUserName: currentUser.name, toUserId: targetUser.id, toUserName: targetUser.name, hearts: count, timestamp: Date.now() });
-        currentUser.hearts -= count;
+        const j = await accountApi("transfer", authBody({ toId: targetId, count }));
+        currentUser.hearts = j.hearts;
         document.getElementById("displayHearts").textContent = currentUser.hearts;
         document.getElementById("transferTargetId").value = "";
-        showToast(`${count} دڵی سوور نێردرا بۆ ${targetUser.name}!`, "success");
-      } catch (e) { showToast("هەڵە لە ناردنی دڵ."); }
+        showToast(`${count} دڵی سوور نێردرا بۆ ${j.toName}!`, "success");
+      } catch (e) { showToast(e.message || "هەڵە لە ناردنی دڵ."); }
       finally { btn.disabled = false; btn.textContent = "🎁 ناردنی دڵ"; }
     }
 
@@ -931,7 +918,7 @@
     async function confirmPasswordResetByOtp() {
       const code = document.getElementById("resetOtpCodeInput").value.trim(), newPin = document.getElementById("resetNewPinInput").value.trim();
       if (!isValidPassword(newPin)) return showToast("وشەی نهێنی کورتە.");
-      try { await verifyServerOtp(pendingResetPhone, code, "reset"); await DB.update(`users/${pendingResetPhone}`, { pin: newPin, phoneVerified: true }); showToast("گۆڕدرا!", "success"); closeResetPinModal(); } catch (e) { showToast(e.message || "هەڵە."); }
+      try { await accountApi("reset-pin", { phone: pendingResetPhone, code, newPin }); showToast("گۆڕدرا!", "success"); closeResetPinModal(); } catch (e) { showToast(e.message || "هەڵە."); }
     }
     async function sendPasswordResetByEmail() { const email = document.getElementById("resetEmailInput").value.trim(); const auth = initFirebaseAuthClient(); if (!auth) return; try { await auth.sendPasswordResetEmail(email); showToast("نێردرا!", "success"); closeResetPinModal(); } catch (e) { showToast("هەڵە."); } }
 
@@ -1056,55 +1043,16 @@
       const btn = document.getElementById("btnVerifyRegisterOtp"); btn.disabled = true;
       try {
         const reg = pendingRegistrationData;
-        await verifyServerOtp(reg.phone, code, "register");
         await loadAppSettings();
         const newId = await generateUserId(reg.gender, reg.birthYear);
         const rawRef = (reg.referralCode || localStorage.getItem("prsyar_pending_ref") || "").trim();
         const cleanRef = rawRef.toLowerCase();
 
-        const newUser = {
-          id: newId, name: reg.name, email: reg.email, phone: reg.phone,
-          city: reg.city, education: reg.education, gender: reg.gender,
-          birthYear: reg.birthYear, pin: reg.pin,
-          avatar: reg.gender === "female" ? "avatar5" : "avatar1",
-          hearts: 0, balance: 0, referralCount: 0, weeklyReferralCount: 0,
-          referralWeekId: window.XalatClient.getWeekId(),
-          referredBy: rawRef, profileCompleted: false, phoneVerified: true,
-          createdAt: Date.now()
-        };
-        await DB.set(`users/${reg.phone}`, newUser);
-
-        // زیادکردنی باڵانس بۆ ئەو کەسەی بانگهێشتی (Invite) ناردووە
-        if (cleanRef && cleanRef !== newId.toLowerCase()) {
-          const rewardAmt = (appSettings && appSettings.referralRewardAmount > 0) ? parseInt(appSettings.referralRewardAmount, 10) : 250;
-          const weeklyCap = (appSettings && appSettings.referralWeeklyCap > 0) ? parseInt(appSettings.referralWeeklyCap, 10) : 20;
-          const enabled = (!appSettings || appSettings.enableReferralReward !== false);
-
-          if (enabled) {
-            const allUsers = (await DB.get("users")) || {};
-            const currentWeekId = window.XalatClient.getWeekId();
-            for (const [k, u] of Object.entries(allUsers)) {
-              if (!u || k === reg.phone) continue;
-              const uId = String(u.id || "").trim().toLowerCase();
-              const uPhone = String(u.phone || "").trim();
-              if (uId === cleanRef || uPhone === cleanRef) {
-                const curWeeklyRefs = (u.referralWeekId === currentWeekId) ? parseInt(u.weeklyReferralCount || 0, 10) : 0;
-                if (curWeeklyRefs < weeklyCap) {
-                  await DB.update(`users/${k}`, {
-                    balance: parseInt(u.balance || 0, 10) + rewardAmt,
-                    referralCount: parseInt(u.referralCount || 0, 10) + 1,
-                    weeklyReferralCount: curWeeklyRefs + 1,
-                    referralWeekId: currentWeekId
-                  });
-                }
-                break;
-              }
-            }
-          }
-        }
-
+        await accountApi("register", { phone: reg.phone, code, pin: reg.pin, referralCode: rawRef, weekId: window.XalatClient.getWeekId(), user: { id: newId, name: reg.name, email: reg.email, city: reg.city, education: reg.education, gender: reg.gender, birthYear: reg.birthYear } });
+        const j = await accountApi("login", { phone: reg.phone, pin: reg.pin });
+        const newUser = j.user;
         localStorage.removeItem("prsyar_pending_ref");
-        pendingRegistrationData = null; currentUserKey = reg.phone; currentUser = newUser;
+        pendingRegistrationData = null; currentUserKey = reg.phone; currentUser = newUser; setSessionPin(reg.pin);
         localStorage.setItem("prsyar_current_user_key", reg.phone);
         await goToHome(); startLiveSync();
       } catch (e) { showToast(e.message || "هەڵە."); } finally { btn.disabled = false; }
@@ -1118,20 +1066,13 @@
       if (!pin) return showToast("تکایە وشەی نهێنی بنووسە.");
       const btn = document.getElementById("btnLoginSubmit"); btn.disabled = true;
       try {
-        let userKey = cleanPhone, user = await DB.get(`users/${cleanPhone}`);
-        if (!user) {
-          const allUsers = (await DB.get("users")) || {};
-          for (const [k, u] of Object.entries(allUsers)) {
-            if (u && u.phone === cleanPhone) { userKey = k; user = u; break; }
-          }
-        }
-        if (!user || String(user.pin) !== pin) return showToast("ژمارەی مۆبایل یان وشەی نهێنی هەڵەیە.");
-        currentUserKey = userKey; currentUser = user; localStorage.setItem("prsyar_current_user_key", userKey);
+        const j = await accountApi("login", { phone: cleanPhone, pin });
+        currentUserKey = cleanPhone; currentUser = j.user; setSessionPin(pin); localStorage.setItem("prsyar_current_user_key", cleanPhone);
         await goToHome(); startLiveSync();
       } catch (e) { showToast("هەڵە لە چوونەژوورەوە."); } finally { btn.disabled = false; }
     }
 
-    function handleLogout() { localStorage.removeItem("prsyar_current_user_key"); currentUserKey = null; currentUser = null; if (pollInterval) clearInterval(pollInterval); showScreen("authScreen"); }
+    function handleLogout() { localStorage.removeItem("prsyar_current_user_key"); localStorage.removeItem("prsyar_session_pin"); currentUserKey = null; currentUser = null; if (pollInterval) clearInterval(pollInterval); showScreen("authScreen"); }
     function showScreen(id) { ["authScreen","homeScreen","preQuizScreen","quizScreen","resultScreen"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
     async function goToHome() {
       currentUser = (await DB.get(`users/${currentUserKey}`)) || currentUser;
@@ -1249,12 +1190,11 @@
       if (!selectedBuyMethod) return showToast("شێوازی پارەدان هەڵبژێرە.");
       if (selectedBuyMethod === "own_balance") {
         if (!appSettings.enableHeartPurchase) return showToast("کڕینی دڵ بە باڵانسی ناوخۆیی داخراوە.");
-        const bal = parseInt(currentUser.balance || 0, 10);
-        if (bal < appSettings.minBalanceToBuyHeart || bal < selectedHeartPkg.price) return showToast("باڵانسەکەت بەش ناکات!");
-        const maxH = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.MAX_HEARTS) ? APP_CONFIG.MAX_HEARTS : 10;
-        const newBal = bal - selectedHeartPkg.price, newHearts = Math.min(maxH, (currentUser.hearts || 0) + selectedHeartPkg.hearts);
-        await DB.update(`users/${currentUserKey}`, { balance: newBal, hearts: newHearts });
-        currentUser.balance = newBal; currentUser.hearts = newHearts; document.getElementById("displayHearts").textContent = newHearts;
+        try {
+          const j = await accountApi("buy-hearts", authBody({ hearts: selectedHeartPkg.hearts }));
+          currentUser.balance = j.balance; currentUser.hearts = j.hearts;
+          document.getElementById("displayHearts").textContent = j.hearts;
+        } catch (e) { return showToast(e.message || "هەڵە."); }
         updateBalanceAndReferralUI(); selectedHeartPkg = null; resetBuyFormState();
         return showToast("دڵەکەت بە سەرکەوتوویی کڕدرا!", "success");
       }
@@ -1382,7 +1322,7 @@
       if (match) return;
       showToast("چوونە ژوورەوە...", "info");
       try {
-        const res = await matchApi("join", { level, phone: currentUserKey, pin: String(currentUser.pin) });
+        const res = await matchApi("join", { level, phone: currentUserKey, pin: sessionPinValue() });
         stopMatch();
         const db = firebase.database();
         match = { id: res.matchId, token: res.token || "", alive: !res.spectator && res.alive !== false, offset: 0, shown: "", state: null };
@@ -1817,8 +1757,8 @@
       if (match) return reviveMatch();
       const userHearts = currentUser ? (currentUser.hearts || 0) : 0;
       if (userHearts < pendingRequiredHearts) return showToast("دڵی پێویستت نییە!");
-      const newHearts = Math.max(0, userHearts - pendingRequiredHearts);
-      await DB.update(`users/${currentUserKey}`, { hearts: newHearts });
+      let newHearts = userHearts;
+      try { const j = await accountApi("spend-hearts", authBody({ amount: pendingRequiredHearts })); newHearts = j.hearts; } catch (e) { return showToast(e.message || "هەڵە."); }
       currentUser.hearts = newHearts;
       document.getElementById("displayHearts").textContent = newHearts;
       heartsUsedInQuiz += pendingRequiredHearts;
@@ -1853,7 +1793,7 @@
       document.getElementById("heartRescueBox")?.classList.add("hidden");
       let icon = "😢", title = "دڵەکانی ئەم خولە تەواو بوون!", sub = "سبەی سەردان بکەرەوە.";
       try {
-        const r = await matchApi("level3/claim", { phone: currentUserKey, pin: String(currentUser.pin) });
+        const r = await matchApi("level3/claim", { phone: currentUserKey, pin: sessionPinValue() });
         if (r.outcome !== "full") {
           currentUser.hearts = r.hearts;
           document.getElementById("displayHearts").textContent = r.hearts;
