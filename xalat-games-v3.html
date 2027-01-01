@@ -98,6 +98,7 @@
         .icon-bounce { background: rgba(220, 38, 38, 0.22); border: 1px solid #ef4444; }
         .icon-snake { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
         .icon-puzzle { background: rgba(245, 158, 11, 0.22); border: 1px solid #f59e0b; }
+        .icon-dama { background: rgba(168, 85, 247, 0.22); border: 1px solid #a855f7; }
         .game-info h3 { font-size: 1.05rem; margin-bottom: 4px; color: #fff; }
         .game-info p { font-size: 0.82rem; color: #94a3b8; }
 
@@ -137,6 +138,18 @@
             font-weight: 700;
             margin-bottom: 8px;
         }
+        .dama-status-bar {
+            width: 100%;
+            text-align: center;
+            background: rgba(168, 85, 247, 0.16);
+            border: 1px solid rgba(168, 85, 247, 0.45);
+            color: #e9d5ff;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
         .game-container {
             position: relative;
             width: 100%;
@@ -157,10 +170,113 @@
             overflow: hidden;
             touch-action: none;
         }
+        /* ==================== ستایلی یاری دامەی کوردی ==================== */
+        .dama-board-wrap {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            background: #2b1d14;
+            direction: ltr;
+        }
+        .dama-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .dama-cell.light { background: #e8cfa6; }
+        .dama-cell.dark { background: #a8794d; }
+        .dama-cell.selected { box-shadow: inset 0 0 0 3px #facc15; background: rgba(250, 204, 21, 0.35); }
+        .dama-cell.hint::after {
+            content: '';
+            width: 34%;
+            height: 34%;
+            border-radius: 50%;
+            background: rgba(34, 197, 94, 0.85);
+            box-shadow: 0 0 6px #22c55e;
+        }
+        .dama-cell.hint-capture::after {
+            content: '';
+            width: 42%;
+            height: 42%;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.9);
+            box-shadow: 0 0 8px #ef4444;
+        }
+        .dama-piece {
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,255,255,0.4);
+            transition: transform 0.12s;
+            position: relative;
+            z-index: 2;
+        }
+        .dama-piece.w {
+            background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1);
+            border: 2px solid #94a3b8;
+            color: #7c2d12;
+        }
+        .dama-piece.b {
+            background: radial-gradient(circle at 35% 30%, #475569, #0f172a);
+            border: 2px solid #020617;
+            color: #facc15;
+        }
+        .dama-piece.king {
+            box-shadow: 0 0 0 2px #facc15, 0 4px 8px rgba(0,0,0,0.55);
+        }
+        .dama-mode-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 260px;
+            margin-top: 6px;
+        }
+        .btn-online {
+            background: linear-gradient(135deg, #9333ea, #6366f1);
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.96rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(147, 51, 234, 0.4);
+        }
+        .btn-ai {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.96rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+        }
+        .btn-cancel {
+            background: #475569;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(2, 6, 23, 0.88);
+            background: rgba(2, 6, 23, 0.9);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -170,7 +286,7 @@
             padding: 20px;
             z-index: 10;
         }
-        .overlay h2 { font-size: 1.45rem; color: #f8fafc; }
+        .overlay h2 { font-size: 1.4rem; color: #f8fafc; }
         .overlay p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
         .start-btn {
             background: #22c55e;
@@ -248,6 +364,14 @@
             <br><small style="color:#94a3b8;">سکۆرەکان هەموو شەوێک کاتژمێر ١٢:٠٠ سفر دەبنەوە</small>
         </div>
 
+        <div class="game-card" onclick="openGame('dama')">
+            <div class="game-icon icon-dama">♟️</div>
+            <div class="game-info">
+                <h3>دامەی کوردی (Dama)</h3>
+                <p>لەگەڵ AI یاری بکە یان چاوەڕێی یاریزانێکی تر بکە بۆ یاری ئۆنڵاین!</p>
+            </div>
+        </div>
+
         <div class="game-card" onclick="openGame('bounce')">
             <div class="game-icon icon-bounce">🔴</div>
             <div class="game-info">
@@ -281,14 +405,22 @@
             <div id="bestBoard">باشترین: <span id="highScore" class="high-score-val">0</span></div>
         </div>
         <div id="puzzleTitleBar" class="puzzle-title-bar hidden"></div>
+        <div id="damaStatusBar" class="dama-status-bar hidden">نۆرەی یاریکردن...</div>
 
         <div class="game-container">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
             <div id="puzzleBoard" class="puzzle-jigsaw-wrap hidden"></div>
+            <div id="damaBoard" class="dama-board-wrap hidden"></div>
+
             <div id="overlay" class="overlay">
                 <h2 id="overlayTitle">ئامادەیت بۆ یاری؟</h2>
                 <p id="overlayDesc">دەست پێبکە و زۆرترین خاڵ کۆبکەرەوە!</p>
                 <button id="startBtn" class="start-btn" onclick="startCurrentGame()">دەستپێکردن</button>
+                <div id="damaModeBtns" class="dama-mode-btns hidden">
+                    <button type="button" class="btn-ai" onclick="startDamaAI()">🤖 یاری لەگەڵ AI (کۆمپیوتەر)</button>
+                    <button type="button" class="btn-online" onclick="startDamaOnline()">🌐 چاوەڕوانی یاریزانێکی تر</button>
+                </div>
+                <button id="damaCancelWaitBtn" type="button" class="btn-cancel hidden" onclick="cancelDamaOnlineWait()">پاشگەزبوونەوە</button>
             </div>
         </div>
 
@@ -390,7 +522,11 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const puzzleBoardEl = document.getElementById('puzzleBoard');
+        const damaBoardEl = document.getElementById('damaBoard');
         const puzzleTitleBar = document.getElementById('puzzleTitleBar');
+        const damaStatusBar = document.getElementById('damaStatusBar');
+        const damaModeBtns = document.getElementById('damaModeBtns');
+        const damaCancelWaitBtn = document.getElementById('damaCancelWaitBtn');
         const scoreEl = document.getElementById('score');
         const highScoreEl = document.getElementById('highScore');
         const levelBoard = document.getElementById('levelBoard');
@@ -407,6 +543,7 @@
             if (snakeLoop) { clearInterval(snakeLoop); snakeLoop = null; }
             if (bounceLoop) { cancelAnimationFrame(bounceLoop); bounceLoop = null; }
             if (puzzleTimer) { clearInterval(puzzleTimer); puzzleTimer = null; }
+            cleanupDamaOnline();
         }
 
         function handleBack() {
@@ -421,6 +558,9 @@
                 document.getElementById('gameView').classList.add('hidden');
                 document.getElementById('dashboardView').classList.remove('hidden');
                 puzzleTitleBar.classList.add('hidden');
+                damaStatusBar.classList.add('hidden');
+                damaModeBtns.classList.add('hidden');
+                damaCancelWaitBtn.classList.add('hidden');
                 document.getElementById('headerTitle').textContent = '🎮 یارییەکانی خەڵات';
                 document.getElementById('headerBackBtn').textContent = 'گەڕانەوە ↩';
             } else {
@@ -443,13 +583,18 @@
             highScoreEl.textContent = bestTodayScore;
             overlay.classList.remove('hidden');
             startBtn.textContent = 'دەستپێکردن';
+            startBtn.classList.toggle('hidden', game === 'dama');
+            damaModeBtns.classList.toggle('hidden', game !== 'dama');
+            damaCancelWaitBtn.classList.add('hidden');
 
-            canvas.classList.toggle('hidden', game === 'puzzle');
+            canvas.classList.toggle('hidden', game === 'puzzle' || game === 'dama');
             puzzleBoardEl.classList.toggle('hidden', game !== 'puzzle');
+            damaBoardEl.classList.toggle('hidden', game !== 'dama');
             puzzleTitleBar.classList.add('hidden');
+            damaStatusBar.classList.toggle('hidden', game !== 'dama');
             document.getElementById('snakeControls').classList.toggle('hidden', game !== 'snake');
             document.getElementById('ballControls').classList.toggle('hidden', game !== 'bounce');
-            levelBoard.classList.toggle('hidden', game === 'snake');
+            levelBoard.classList.toggle('hidden', game === 'snake' || game === 'dama');
             timeBoard.classList.toggle('hidden', game !== 'puzzle');
             bestBoard.classList.toggle('hidden', game === 'puzzle');
 
@@ -473,6 +618,13 @@
                 overlayTitle.textContent = 'یاری پازڵ (٨ قۆناغ)';
                 overlayDesc.textContent = 'کرتە لە دوو پارچە بکە بۆ گۆڕینەوەی شوێنەکانیان پێش تەواوبوونی کات!';
                 await loadRemotePuzzleImages();
+            } else if (game === 'dama') {
+                document.getElementById('headerTitle').textContent = '♟️ دامەی کوردی';
+                overlayTitle.textContent = 'دامەی کوردی';
+                overlayDesc.textContent = 'هەڵبژێرە لەگەڵ AI یاری دەکەیت یان چاوەڕێی یاریزانێکی تر دەکەیت.';
+                damaStatusBar.textContent = 'شێوازی یاری هەڵبژێرە';
+                resetDamaBoardData();
+                renderDamaBoard();
             }
         }
 
@@ -486,6 +638,453 @@
             if (currentGame === 'puzzle') {
                 if (puzzleRetrySameLevel) { puzzleRetrySameLevel = false; initPuzzle(pLevelIdx, pLevelStartScore); }
                 else initPuzzle(0, 0);
+            }
+        }
+
+        // ==================== ٠. یاری دامەی کوردی (AI + ئۆنڵاین لە ڕێگەی Firebase) ====================
+        let damaBoard = [];
+        let damaTurn = 'w'; // 'w' = سپی، 'b' = ڕەش
+        let damaMode = 'ai'; // 'ai' یان 'online'
+        let damaMyColor = 'w';
+        let damaSelected = null;
+        let damaValidMoves = [];
+        let damaMustContinuePiece = null;
+        let damaRoomId = null;
+        let damaRoomRef = null;
+        let damaOpponentName = '';
+        let damaAiTimeout = null;
+
+        function getMyPlayerId() {
+            let pid = localStorage.getItem("prsyar_current_user_key") || localStorage.getItem("dama_guest_id");
+            if (!pid) {
+                pid = "guest_" + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem("dama_guest_id", pid);
+            }
+            return pid;
+        }
+        function getMyPlayerName() {
+            return localStorage.getItem("prsyar_user_name") || (window.currentUser && window.currentUser.name) || "یاریزان";
+        }
+
+        function resetDamaBoardData() {
+            damaBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
+            for (let r = 1; r <= 2; r++) {
+                for (let c = 0; c < 8; c++) damaBoard[r][c] = { color: 'b', king: false };
+            }
+            for (let r = 5; r <= 6; r++) {
+                for (let c = 0; c < 8; c++) damaBoard[r][c] = { color: 'w', king: false };
+            }
+            damaTurn = 'w';
+            damaSelected = null;
+            damaValidMoves = [];
+            damaMustContinuePiece = null;
+        }
+
+        function startDamaAI() {
+            cleanupDamaOnline();
+            damaMode = 'ai';
+            damaMyColor = 'w';
+            damaOpponentName = 'AI (کۆمپیوتەر)';
+            resetDamaBoardData();
+            overlay.classList.add('hidden');
+            damaModeBtns.classList.add('hidden');
+            damaCancelWaitBtn.classList.add('hidden');
+            updateDamaStatus();
+            renderDamaBoard();
+        }
+
+        function getFirebaseDbInstance() {
+            try {
+                if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0) {
+                    return firebase.database();
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        async function startDamaOnline() {
+            const rtdb = getFirebaseDbInstance();
+            if (!rtdb) {
+                overlayTitle.textContent = 'کێشەی پەیوەندی';
+                overlayDesc.textContent = 'فایەربەیس ئامادە نییە، دەتوانیت بە AI یاری بکەیت.';
+                return;
+            }
+            cleanupDamaOnline();
+            damaMode = 'online';
+            const myId = getMyPlayerId();
+            const myName = getMyPlayerName();
+
+            overlayTitle.textContent = '⏳ گەڕان بەدوای یاریزاندا...';
+            overlayDesc.textContent = 'تکایە چاوەڕێ بکە تا یاریزانێکی تر دێتە ژوورەوە.';
+            damaModeBtns.classList.add('hidden');
+            damaCancelWaitBtn.classList.remove('hidden');
+
+            try {
+                const roomsRef = rtdb.ref('damaRooms');
+                const snap = await roomsRef.orderByChild('status').equalTo('waiting').limitToFirst(5).once('value');
+                let joinedRoom = null;
+
+                snap.forEach(child => {
+                    const data = child.val();
+                    if (!joinedRoom && data && data.hostId !== myId && Date.now() - (data.createdAt || 0) < 10 * 60 * 1000) {
+                        joinedRoom = { id: child.key, data };
+                    }
+                });
+
+                if (joinedRoom) {
+                    damaRoomId = joinedRoom.id;
+                    damaMyColor = 'b';
+                    damaOpponentName = joinedRoom.data.hostName || 'یاریزان';
+                    damaRoomRef = rtdb.ref(`damaRooms/${damaRoomId}`);
+                    await damaRoomRef.update({
+                        guestId: myId,
+                        guestName: myName,
+                        status: 'playing',
+                        updatedAt: Date.now()
+                    });
+                    listenDamaRoom();
+                } else {
+                    const newRef = roomsRef.push();
+                    damaRoomId = newRef.key;
+                    damaMyColor = 'w';
+                    resetDamaBoardData();
+                    damaRoomRef = newRef;
+                    await newRef.set({
+                        hostId: myId,
+                        hostName: myName,
+                        guestId: '',
+                        guestName: '',
+                        status: 'waiting',
+                        turn: 'w',
+                        board: JSON.stringify(damaBoard),
+                        createdAt: Date.now(),
+                        updatedAt: Date.now()
+                    });
+                    damaStatusBar.textContent = '⏳ چاوەڕوانی یاریزانێکی تر...';
+                    listenDamaRoom();
+                }
+            } catch (e) {
+                overlayTitle.textContent = 'هەڵە ڕوویدا';
+                overlayDesc.textContent = 'نەتوانرا پەیوەندی بە سێرڤەری یارییەوە بکرێت.';
+                damaModeBtns.classList.remove('hidden');
+                damaCancelWaitBtn.classList.add('hidden');
+            }
+        }
+
+        function listenDamaRoom() {
+            if (!damaRoomRef) return;
+            damaRoomRef.on('value', (snap) => {
+                const room = snap.val();
+                if (!room) {
+                    if (currentGame === 'dama' && damaMode === 'online') {
+                        damaEndOverlay('ژوورەکە داخرا', 'یاریزانەکەی تر یارییەکەی بەجێهێشت.');
+                    }
+                    return;
+                }
+                if (room.status === 'playing') {
+                    overlay.classList.add('hidden');
+                    damaCancelWaitBtn.classList.add('hidden');
+                    damaOpponentName = damaMyColor === 'w' ? (room.guestName || 'بەرامبەر') : (room.hostName || 'بەرامبەر');
+                    if (room.board) {
+                        try { damaBoard = JSON.parse(room.board); } catch (e) {}
+                    }
+                    damaTurn = room.turn || 'w';
+                    damaSelected = null;
+                    damaValidMoves = [];
+                    damaMustContinuePiece = null;
+                    updateDamaStatus();
+                    renderDamaBoard();
+
+                    if (room.winner) {
+                        if (room.winner === damaMyColor) {
+                            saveTodayGameScore(300);
+                            scoreEl.textContent = '300';
+                            damaEndOverlay('پیرۆزە! بردتەوە 🏆', `سەرکەوتیت بەسەر ${damaOpponentName} (+300 خاڵ)`);
+                        } else {
+                            damaEndOverlay('دۆڕایت!', `${damaOpponentName} یارییەکەی بردەوە.`);
+                        }
+                    }
+                }
+            });
+        }
+
+        async function cancelDamaOnlineWait() {
+            if (damaRoomRef && damaMyColor === 'w') {
+                try { await damaRoomRef.remove(); } catch (e) {}
+            }
+            cleanupDamaOnline();
+            overlayTitle.textContent = 'دامەی کوردی';
+            overlayDesc.textContent = 'هەڵبژێرە لەگەڵ AI یاری دەکەیت یان چاوەڕێی یاریزانێکی تر دەکەیت.';
+            damaModeBtns.classList.remove('hidden');
+            damaCancelWaitBtn.classList.add('hidden');
+            damaStatusBar.textContent = 'شێوازی یاری هەڵبژێرە';
+        }
+
+        function cleanupDamaOnline() {
+            if (damaAiTimeout) { clearTimeout(damaAiTimeout); damaAiTimeout = null; }
+            if (damaRoomRef) {
+                try { damaRoomRef.off(); } catch (e) {}
+                damaRoomRef = null;
+            }
+            damaRoomId = null;
+        }
+
+        function updateDamaStatus() {
+            if (damaTurn === damaMyColor) {
+                damaStatusBar.textContent = `نۆرەی تۆیە (${damaMyColor === 'w' ? 'سپی ⚪' : 'ڕەش ⚫'})`;
+            } else {
+                damaStatusBar.textContent = `نۆرەی ${damaOpponentName || 'بەرامبەر'}...`;
+            }
+        }
+
+        function damaEndOverlay(title, desc) {
+            cleanupDamaOnline();
+            overlayTitle.textContent = title;
+            overlayDesc.textContent = desc;
+            startBtn.classList.add('hidden');
+            damaModeBtns.classList.remove('hidden');
+            damaCancelWaitBtn.classList.add('hidden');
+            overlay.classList.remove('hidden');
+        }
+
+        function getPieceCaptures(board, r, c) {
+            const p = board[r][c];
+            if (!p) return [];
+            const captures = [];
+            const dirs = p.king
+                ? [[-1,0],[1,0],[0,-1],[0,1]]
+                : (p.color === 'w' ? [[-1,0],[0,-1],[0,1]] : [[1,0],[0,-1],[0,1]]);
+
+            for (const [dr, dc] of dirs) {
+                if (!p.king) {
+                    const mr = r + dr, mc = c + dc;
+                    const tr = r + 2 * dr, tc = c + 2 * dc;
+                    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+                        const mid = board[mr][mc];
+                        if (mid && mid.color !== p.color && !board[tr][tc]) {
+                            captures.push({ r: tr, c: tc, capture: { r: mr, c: mc } });
+                        }
+                    }
+                } else {
+                    let sr = r + dr, sc = c + dc;
+                    let enemy = null;
+                    while (sr >= 0 && sr < 8 && sc >= 0 && sc < 8) {
+                        const cell = board[sr][sc];
+                        if (cell) {
+                            if (cell.color === p.color || enemy) break;
+                            enemy = { r: sr, c: sc };
+                        } else if (enemy) {
+                            captures.push({ r: sr, c: sc, capture: enemy });
+                        }
+                        sr += dr; sc += dc;
+                    }
+                }
+            }
+            return captures;
+        }
+
+        function getPieceMoves(board, r, c) {
+            const p = board[r][c];
+            if (!p) return [];
+            const moves = [];
+            const dirs = p.king
+                ? [[-1,0],[1,0],[0,-1],[0,1]]
+                : (p.color === 'w' ? [[-1,0],[0,-1],[0,1]] : [[1,0],[0,-1],[0,1]]);
+
+            for (const [dr, dc] of dirs) {
+                if (!p.king) {
+                    const tr = r + dr, tc = c + dc;
+                    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && !board[tr][tc]) {
+                        moves.push({ r: tr, c: tc, capture: null });
+                    }
+                } else {
+                    let sr = r + dr, sc = c + dc;
+                    while (sr >= 0 && sr < 8 && sc >= 0 && sc < 8 && !board[sr][sc]) {
+                        moves.push({ r: sr, c: sc, capture: null });
+                        sr += dr; sc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function getAllLegalMoves(board, color) {
+            let caps = [], norms = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (board[r][c] && board[r][c].color === color) {
+                        const pc = getPieceCaptures(board, r, c);
+                        if (pc.length) caps.push(...pc.map(m => ({ from: { r, c }, ...m })));
+                        else {
+                            const pm = getPieceMoves(board, r, c);
+                            if (pm.length) norms.push(...pm.map(m => ({ from: { r, c }, ...m })));
+                        }
+                    }
+                }
+            }
+            return caps.length ? caps : norms;
+        }
+
+        function checkDamaWinner(board) {
+            let wCount = 0, bCount = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (board[r][c]?.color === 'w') wCount++;
+                    if (board[r][c]?.color === 'b') bCount++;
+                }
+            }
+            if (bCount === 0) return 'w';
+            if (wCount === 0) return 'b';
+            if (getAllLegalMoves(board, 'w').length === 0) return 'b';
+            if (getAllLegalMoves(board, 'b').length === 0) return 'w';
+            return null;
+        }
+
+        function renderDamaBoard() {
+            damaBoardEl.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const cell = document.createElement('div');
+                    const isLight = (r + c) % 2 === 0;
+                    cell.className = 'dama-cell ' + (isLight ? 'light' : 'dark');
+                    if (damaSelected && damaSelected.r === r && damaSelected.c === c) cell.classList.add('selected');
+                    const hintMove = damaValidMoves.find(m => m.r === r && m.c === c);
+                    if (hintMove) cell.classList.add(hintMove.capture ? 'hint-capture' : 'hint');
+
+                    const piece = damaBoard[r][c];
+                    if (piece) {
+                        const pe = document.createElement('div');
+                        pe.className = `dama-piece ${piece.color}${piece.king ? ' king' : ''}`;
+                        if (piece.king) pe.textContent = '👑';
+                        cell.appendChild(pe);
+                    }
+                    cell.onclick = () => onDamaCellClick(r, c);
+                    damaBoardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function onDamaCellClick(r, c) {
+            if (damaTurn !== damaMyColor) return;
+            const move = damaValidMoves.find(m => m.r === r && m.c === c);
+            if (move && damaSelected) {
+                executeDamaMove(damaSelected.r, damaSelected.c, move);
+                return;
+            }
+            if (damaMustContinuePiece) return;
+
+            const p = damaBoard[r][c];
+            if (p && p.color === damaMyColor) {
+                const all = getAllLegalMoves(damaBoard, damaMyColor);
+                const myMoves = all.filter(m => m.from.r === r && m.from.c === c);
+                damaSelected = myMoves.length ? { r, c } : null;
+                damaValidMoves = myMoves;
+                renderDamaBoard();
+            } else {
+                damaSelected = null;
+                damaValidMoves = [];
+                renderDamaBoard();
+            }
+        }
+
+        function executeDamaMove(fr, fc, move) {
+            const p = damaBoard[fr][fc];
+            damaBoard[fr][fc] = null;
+            damaBoard[move.r][move.c] = p;
+            if (move.capture) damaBoard[move.capture.r][move.capture.c] = null;
+
+            if (!p.king && ((p.color === 'w' && move.r === 0) || (p.color === 'b' && move.r === 7))) {
+                p.king = true;
+            }
+
+            if (move.capture) {
+                const more = getPieceCaptures(damaBoard, move.r, move.c);
+                if (more.length > 0) {
+                    if (damaTurn === damaMyColor) {
+                        damaMustContinuePiece = { r: move.r, c: move.c };
+                        damaSelected = { r: move.r, c: move.c };
+                        damaValidMoves = more;
+                        renderDamaBoard();
+                        return;
+                    }
+                }
+            }
+
+            damaMustContinuePiece = null;
+            damaSelected = null;
+            damaValidMoves = [];
+            damaTurn = damaTurn === 'w' ? 'b' : 'w';
+
+            const winner = checkDamaWinner(damaBoard);
+            renderDamaBoard();
+
+            if (damaMode === 'online' && damaRoomRef) {
+                damaRoomRef.update({
+                    board: JSON.stringify(damaBoard),
+                    turn: damaTurn,
+                    winner: winner || '',
+                    updatedAt: Date.now()
+                });
+                return;
+            }
+
+            if (winner) {
+                if (winner === 'w') {
+                    saveTodayGameScore(150);
+                    scoreEl.textContent = '150';
+                    damaEndOverlay('پیرۆزە! بردتەوە 🏆', 'سەرکەوتیت بەسەر کۆمپیوتەر (+150 خاڵ)');
+                } else {
+                    damaEndOverlay('دۆڕایت!', 'کۆمپیوتەر (AI) یارییەکەی بردەوە.');
+                }
+                return;
+            }
+
+            updateDamaStatus();
+            if (damaMode === 'ai' && damaTurn === 'b') {
+                damaAiTimeout = setTimeout(runDamaAI, 450);
+            }
+        }
+
+        function runDamaAI() {
+            const moves = getAllLegalMoves(damaBoard, 'b');
+            if (!moves.length) {
+                saveTodayGameScore(150);
+                scoreEl.textContent = '150';
+                damaEndOverlay('پیرۆزە! بردتەوە 🏆', 'کۆمپیوتەر جوڵەی نەما (+150 خاڵ)');
+                return;
+            }
+            const choice = moves[Math.floor(Math.random() * moves.length)];
+            const p = damaBoard[choice.from.r][choice.from.c];
+            damaBoard[choice.from.r][choice.from.c] = null;
+            damaBoard[choice.r][choice.c] = p;
+            if (choice.capture) damaBoard[choice.capture.r][choice.capture.c] = null;
+            if (!p.king && choice.r === 7) p.king = true;
+
+            if (choice.capture) {
+                let cr = choice.r, cc = choice.c;
+                let more = getPieceCaptures(damaBoard, cr, cc);
+                while (more.length > 0) {
+                    const next = more[Math.floor(Math.random() * more.length)];
+                    damaBoard[cr][cc] = null;
+                    damaBoard[next.r][next.c] = p;
+                    damaBoard[next.capture.r][next.capture.c] = null;
+                    cr = next.r; cc = next.c;
+                    if (!p.king && cr === 7) p.king = true;
+                    more = getPieceCaptures(damaBoard, cr, cc);
+                }
+            }
+
+            damaTurn = 'w';
+            const winner = checkDamaWinner(damaBoard);
+            renderDamaBoard();
+            if (winner === 'b') {
+                damaEndOverlay('دۆڕایت!', 'کۆمپیوتەر (AI) یارییەکەی بردەوە.');
+            } else if (winner === 'w') {
+                saveTodayGameScore(150);
+                scoreEl.textContent = '150';
+                damaEndOverlay('پیرۆزە! بردتەوە 🏆', 'سەرکەوتیت بەسەر کۆمپیوتەر (+150 خاڵ)');
+            } else {
+                updateDamaStatus();
             }
         }
 
@@ -958,6 +1557,7 @@
             overlayTitle.textContent = titleText || 'یاری تەواو بوو!';
             overlayDesc.textContent = `خاڵەکانت: ${finalScore}`;
             startBtn.textContent = btnText || 'دووبارە یاریکردنەوە';
+            startBtn.classList.remove('hidden');
             overlay.classList.remove('hidden');
         }
 
