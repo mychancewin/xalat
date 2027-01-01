@@ -740,9 +740,16 @@
       if (!r.ok || !j.success) throw new Error(j.message || "پەیوەندی بە سێرڤەرەوە نەکرا.");
       return j;
     }
-    function setSessionPin(p) { try { localStorage.setItem("prsyar_session_pin", p); } catch (e) {} }
-    function sessionPinValue() { try { return localStorage.getItem("prsyar_session_pin") || ""; } catch (e) { return ""; } }
-    function authBody(extra = {}) { return { phone: currentUserKey, pin: sessionPinValue(), ...extra }; }
+    // تۆکنی کاتی: PIN لە ئامێرەکە ناهێڵرێتەوە (تەنها کۆنەکان PINیان هەیە)
+    function setSession(token) { try { localStorage.setItem("prsyar_session_token", token || ""); localStorage.removeItem("prsyar_session_pin"); } catch (e) {} }
+    function sessionAuth() {
+      try {
+        const t = localStorage.getItem("prsyar_session_token");
+        if (t) return { token: t };
+        return { pin: localStorage.getItem("prsyar_session_pin") || "" };
+      } catch (e) { return {}; }
+    }
+    function authBody(extra = {}) { return { phone: currentUserKey, ...sessionAuth(), ...extra }; }
     function initFirebaseAuthClient() { if (!window.firebase || !APP_CONFIG.FIREBASE_CONFIG || !APP_CONFIG.FIREBASE_CONFIG.apiKey || APP_CONFIG.FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") return null; if (!firebase.apps.length) firebase.initializeApp(APP_CONFIG.FIREBASE_CONFIG); return firebase.auth(); }
     function initFirebaseMessagingClient() { if (!window.firebase || typeof firebase.messaging !== "function" || !firebase.apps.length) return null; try { const m = firebase.messaging(); m.onMessage((p) => { if (!currentUser || !currentUserKey || shouldSuppressNotificationsNow()) return; const body = (p && p.notification && p.notification.body) || (p && p.data && p.data.message) || ""; if (body) showInAppNotifBanner(`🔔 <strong>خەڵات:</strong> ${esc(body)}`); }); return m; } catch (e) { return null; } }
     function populateBirthYearSelects() { const years = []; for (let y = MAX_BIRTH_YEAR; y >= MIN_BIRTH_YEAR; y--) years.push(y); const reg = document.getElementById("regBirthYear"), prof = document.getElementById("profBirthYear"); if (reg) reg.innerHTML = '<option value="">هەڵبژێرە...</option>' + years.map(y => `<option value="${y}">${y}</option>`).join(""); if (prof) prof.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join(""); }
@@ -1052,7 +1059,7 @@
         const j = await accountApi("login", { phone: reg.phone, pin: reg.pin });
         const newUser = j.user;
         localStorage.removeItem("prsyar_pending_ref");
-        pendingRegistrationData = null; currentUserKey = reg.phone; currentUser = newUser; setSessionPin(reg.pin);
+        pendingRegistrationData = null; currentUserKey = reg.phone; currentUser = newUser; setSession(j.token);
         localStorage.setItem("prsyar_current_user_key", reg.phone);
         await goToHome(); startLiveSync();
       } catch (e) { showToast(e.message || "هەڵە."); } finally { btn.disabled = false; }
@@ -1067,12 +1074,12 @@
       const btn = document.getElementById("btnLoginSubmit"); btn.disabled = true;
       try {
         const j = await accountApi("login", { phone: cleanPhone, pin });
-        currentUserKey = cleanPhone; currentUser = j.user; setSessionPin(pin); localStorage.setItem("prsyar_current_user_key", cleanPhone);
+        currentUserKey = cleanPhone; currentUser = j.user; setSession(j.token); localStorage.setItem("prsyar_current_user_key", cleanPhone);
         await goToHome(); startLiveSync();
       } catch (e) { showToast("هەڵە لە چوونەژوورەوە."); } finally { btn.disabled = false; }
     }
 
-    function handleLogout() { localStorage.removeItem("prsyar_current_user_key"); localStorage.removeItem("prsyar_session_pin"); currentUserKey = null; currentUser = null; if (pollInterval) clearInterval(pollInterval); showScreen("authScreen"); }
+    function handleLogout() { const tk = sessionAuth().token; if (tk) accountApi("logout", { token: tk }).catch(() => {}); localStorage.removeItem("prsyar_current_user_key"); localStorage.removeItem("prsyar_session_pin"); localStorage.removeItem("prsyar_session_token"); currentUserKey = null; currentUser = null; if (pollInterval) clearInterval(pollInterval); showScreen("authScreen"); }
     function showScreen(id) { ["authScreen","homeScreen","preQuizScreen","quizScreen","resultScreen"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
     async function goToHome() {
       currentUser = (await DB.get(`users/${currentUserKey}`)) || currentUser;
@@ -1322,7 +1329,7 @@
       if (match) return;
       showToast("چوونە ژوورەوە...", "info");
       try {
-        const res = await matchApi("join", { level, phone: currentUserKey, pin: sessionPinValue() });
+        const res = await matchApi("join", { level, phone: currentUserKey, ...sessionAuth() });
         stopMatch();
         const db = firebase.database();
         match = { id: res.matchId, token: res.token || "", alive: !res.spectator && res.alive !== false, offset: 0, shown: "", state: null };
@@ -1793,7 +1800,7 @@
       document.getElementById("heartRescueBox")?.classList.add("hidden");
       let icon = "😢", title = "دڵەکانی ئەم خولە تەواو بوون!", sub = "سبەی سەردان بکەرەوە.";
       try {
-        const r = await matchApi("level3/claim", { phone: currentUserKey, pin: sessionPinValue() });
+        const r = await matchApi("level3/claim", { phone: currentUserKey, ...sessionAuth() });
         if (r.outcome !== "full") {
           currentUser.hearts = r.hearts;
           document.getElementById("displayHearts").textContent = r.hearts;
